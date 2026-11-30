@@ -27,7 +27,8 @@ import java.util.*
 
 const val MINUTES_BEFORE = 5          // ఎన్ని నిమిషాల ముందు చెప్పాలి
 const val AUTO_OFF_MINUTES = 10       // ఎంతసేపు మాట్లాడకపోతే మైక్ ఆఫ్
-const val DEFAULT_MODEL = "claude-sonnet-5-5"
+const val DEFAULT_GEMINI = "gemini-flash-latest"
+const val DEFAULT_CLAUDE = "claude-sonnet-5-5"
 
 // ---------- ఫోన్‌లో సేవ్: పనులు + keys ----------
 object Store {
@@ -41,16 +42,17 @@ object Store {
 
     fun get(c: Context, k: String, def: String = "") = p(c).getString(k, def)?.trim() ?: def
     fun put(c: Context, k: String, v: String) = p(c).edit().putString(k, v.trim()).apply()
-    fun claudeKey(c: Context) = get(c, "claude_key")
-    fun model(c: Context) = get(c, "claude_model").ifBlank { DEFAULT_MODEL }
+    fun aiKey(c: Context) = get(c, "ai_key")
+    fun isClaude(c: Context) = aiKey(c).startsWith("sk-ant")
+    fun model(c: Context) = get(c, "ai_model").ifBlank { if (isClaude(c)) DEFAULT_CLAUDE else DEFAULT_GEMINI }
     fun elevenKey(c: Context) = get(c, "eleven_key")
     fun voice(c: Context) = get(c, "eleven_voice")
 }
 
 // ---------- Claude మరియు ElevenLabs ----------
 object Api {
-    fun askClaude(c: Context, now: String, tasks: JSONArray, speech: String): JSONObject {
-        if (Store.claudeKey(c).isBlank()) throw Exception("Settings లో Claude key పెట్టండి")
+    fun askAi(c: Context, now: String, tasks: JSONArray, speech: String): JSONObject {
+        if (Store.aiKey(c).isBlank()) throw Exception("Settings లో Gemini key పెట్టండి")
         val system = """
 You are the personal secretary of TBR (Mr. Bapurao), a businessman in Telangana. Current date-time in India: $now.
 You get TBR's current task list and the new words he just spoke or typed (Telugu, Hindi or English, often mixed).
@@ -67,24 +69,34 @@ Use "Good morning/afternoon/evening" to match the time. Mention the people and p
 The "reply": e.g. "Okay sir, I've set 3 reminders for tomorrow."
 Always return the FULL updated task list. Keep old ids for old tasks. Drop tasks whose time has already passed.
 """.trimIndent()
-        val body = JSONObject()
-            .put("model", Store.model(c))
-            .put("max_tokens", 4000)
-            .put("system", system)
-            .put("messages", JSONArray().put(JSONObject()
-                .put("role", "user")
-                .put("content", "Current tasks: $tasks\n\nTBR said: $speech")))
-        val conn = URL("https://api.anthropic.com/v1/messages").openConnection() as HttpURLConnection
+        val user = "Current tasks: $tasks\n\nTBR said: $speech"
+        val out = if (Store.isClaude(c)) claude(c, system, user) else gemini(c, system, user, Store.model(c), true)
+        return JSONObject(out.substring(out.indexOf('{'), out.lastIndexOf('}') + 1))
+    }
+
+
+    private fun post(url: String, headers: Map<String, String>, body: JSONObject): Pair<Int, String> {
+        val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 20000
         conn.readTimeout = 90000
         conn.requestMethod = "POST"
         conn.doOutput = true
-        conn.setRequestProperty("x-api-key", Store.claudeKey(c))
-        conn.setRequestProperty("anthropic-version", "2023-06-01")
         conn.setRequestProperty("content-type", "application/json")
+        for ((k, v) in headers) conn.setRequestProperty(k, v)
         conn.outputStream.use { it.write(body.toString().toByteArray()) }
         val code = conn.responseCode
-        val text = (if (code < 300) conn.inputStream else conn.errorStream).bufferedReader().readText()
+        val text = ((if (code < 300) conn.inputStream else conn.errorStream)?.bufferedReader()?.readText()) ?: ""
+        return Pair(code, text)
+    }
+
+    private fun claude(c: Context, system: String, user: String): String {
+        val body = JSONObject()
+            .put("model", Store.model(c))
+            .put("max_tokens", 4000)
+            .put("system", system)
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", user)))
+        val (code, text) = post("https://api.anthropic.com/v1/messages",
+            mapOf("x-api-key" to Store.aiKey(c), "anthropic-version" to "2023-06-01"), body)
         if (code >= 300) throw Exception("Claude $code: " + text.take(200))
         val content = JSONObject(text).getJSONArray("content")
         var out = ""
@@ -92,8 +104,47 @@ Always return the FULL updated task list. Keep old ids for old tasks. Drop tasks
             val part = content.getJSONObject(k)
             if (part.optString("type") == "text") out += part.optString("text")
         }
-        return JSONObject(out.substring(out.indexOf('{'), out.lastIndexOf('}') + 1))
+        return out
     }
+
+    private fun gemini(c: Context, system: String, user: String, model: String, retry: Boolean): String {
+        val body = JSONObject()
+            .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
+            .put("contents", JSONArray().put(JSONObject().put("role", "user")
+                .put("parts", JSONArray().put(JSONObject().put("text", user)))))
+            .put("generationConfig", JSONObject().put("responseMimeType", "application/json"))
+        val (code, text) = post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+            mapOf("x-goog-api-key" to Store.aiKey(c)), body)
+        if (code == 404 && retry) {
+            // మోడల్ పేరు మారితే, అందుబాటులో ఉన్న Flash మోడల్ ఆటోమేటిక్‌గా వెతుకుతుంది
+            val m = findFlashModel(c) ?: throw Exception("Gemini 404: model దొరకలేదు")
+            Store.put(c, "ai_model", m)
+            return gemini(c, system, user, m, false)
+        }
+        if (code >= 300) throw Exception("Gemini $code: " + text.take(200))
+        val parts = JSONObject(text).getJSONArray("candidates").getJSONObject(0)
+            .getJSONObject("content").getJSONArray("parts")
+        var out = ""
+        for (k in 0 until parts.length()) {
+            val p = parts.getJSONObject(k)
+            if (!p.optBoolean("thought")) out += p.optString("text")
+        }
+        return out
+    }
+
+    private fun findFlashModel(c: Context): String? = try {
+        val conn = URL("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200")
+            .openConnection() as HttpURLConnection
+        conn.setRequestProperty("x-goog-api-key", Store.aiKey(c))
+        val arr = JSONObject(conn.inputStream.bufferedReader().readText()).getJSONArray("models")
+        val names = (0 until arr.length()).map { arr.getJSONObject(it) }
+            .filter { m -> val a = m.optJSONArray("supportedGenerationMethods")
+                a != null && (0 until a.length()).any { a.getString(it) == "generateContent" } }
+            .map { it.getString("name").removePrefix("models/") }
+            .filter { it.contains("flash") && !it.contains("lite") && !it.contains("tts") &&
+                      !it.contains("image") && !it.contains("live") && !it.contains("audio") && !it.contains("preview") }
+        names.sortedDescending().firstOrNull()
+    } catch (e: Exception) { null }
 
     /** ElevenLabs తో mp3 తయారు. పనిచేయకపోతే null, లేకపోతే "" (సక్సెస్) లేదా error message. */
     fun eleven(c: Context, text: String, file: File): String? = try {
@@ -221,7 +272,7 @@ object Brain {
     fun process(c: Context, said: String): String {
         val old = Store.load(c)
         val now = SimpleDateFormat("yyyy-MM-dd HH:mm EEEE", Locale.US).format(Date())
-        val res = Api.askClaude(c, now, old, said)
+        val res = Api.askAi(c, now, old, said)
         val tasks = res.optJSONArray("tasks") ?: old
         Store.save(c, tasks)
         Scheduler.rescheduleAll(c, old, tasks)
@@ -437,7 +488,7 @@ class MainActivity : Activity() {
         // Settings
         val settingsBtn = Button(this).apply { text = "⚙ Settings (Keys)" }
         settingsBox = buildSettings()
-        settingsBox.visibility = if (Store.claudeKey(this).isBlank()) View.VISIBLE else View.GONE
+        settingsBox.visibility = if (Store.aiKey(this).isBlank()) View.VISIBLE else View.GONE
         settingsBtn.setOnClickListener {
             settingsBox.visibility = if (settingsBox.visibility == View.VISIBLE) View.GONE else View.VISIBLE
         }
@@ -481,14 +532,14 @@ class MainActivity : Activity() {
             box.addView(e); return e
         }
         box.addView(TextView(this).apply { text = "Settings – ఒక్కసారి పెడితే చాలు"; textSize = 18f })
-        val ck = field("Claude API key (console.anthropic.com)", "claude_key", "", true)
-        val cm = field("Claude model", "claude_model", DEFAULT_MODEL, false)
+        val ck = field("Gemini API key (aistudio.google.com – ఫ్రీ)", "ai_key", "", true)
+        val cm = field("Model (ఖాళీగా వదిలేయండి)", "ai_model", "", false)
         val ek = field("ElevenLabs API key", "eleven_key", "", true)
         val ev = field("ElevenLabs Voice ID (secretary voice)", "eleven_voice", "", false)
         val save = Button(this).apply { text = "Save" }
         save.setOnClickListener {
-            Store.put(this, "claude_key", ck.text.toString())
-            Store.put(this, "claude_model", cm.text.toString())
+            Store.put(this, "ai_key", ck.text.toString())
+            Store.put(this, "ai_model", cm.text.toString())
             Store.put(this, "eleven_key", ek.text.toString())
             Store.put(this, "eleven_voice", ev.text.toString())
             Toast.makeText(this, "Save అయ్యింది", Toast.LENGTH_SHORT).show()
@@ -555,9 +606,9 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 1); return
         }
-        if (Store.claudeKey(this).isBlank()) {
+        if (Store.aiKey(this).isBlank()) {
             settingsBox.visibility = View.VISIBLE
-            Toast.makeText(this, "ముందు Settings లో Claude key పెట్టండి", Toast.LENGTH_LONG).show(); return
+            Toast.makeText(this, "ముందు Settings లో Gemini key పెట్టండి", Toast.LENGTH_LONG).show(); return
         }
         startForegroundService(Intent(this, ListenService::class.java))
         main.postDelayed({ refresh() }, 500)
