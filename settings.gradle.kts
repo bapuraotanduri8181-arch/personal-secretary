@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "MaataPlanner"
+rootProject.name = "PersonalSecretary"
 include(":app")

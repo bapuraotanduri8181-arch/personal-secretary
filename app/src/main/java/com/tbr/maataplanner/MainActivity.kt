@@ -165,7 +165,7 @@ class SpeakService : Service(), TextToSpeech.OnInitListener {
         val all = Store.load(this)
         val task = (0 until all.length()).map { all.getJSONObject(it) }.firstOrNull { it.optString("id") == id }
         val n = Notification.Builder(this, "remind")
-            .setContentTitle("Maata Planner")
+            .setContentTitle("Personal Secretary")
             .setContentText(task?.optString("speak") ?: "Reminder")
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build()
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
@@ -292,7 +292,7 @@ class ListenService : Service() {
         val openPi = PendingIntent.getActivity(this, 3,
             Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, "listen")
-            .setContentTitle("Maata Planner వింటోంది")
+            .setContentTitle("Personal Secretary వింటోంది")
             .setContentText("$AUTO_OFF_MINUTES నిమిషాలు మాట్లాడకపోతే ఆటోమేటిక్‌గా ఆఫ్")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentIntent(openPi)
@@ -500,7 +500,7 @@ class MainActivity : Activity() {
             Store.put(this, "eleven_voice", ev.text.toString())
             Thread {
                 val f = File(cacheDir, "test.mp3")
-                val err = Api.eleven(this, "Good evening sir, this is your Maata Planner secretary. Your reminders are ready.", f)
+                val err = Api.eleven(this, "Good evening sir, this is your Personal Secretary. Your reminders are ready.", f)
                 main.post {
                     if (err == "") MediaPlayer().apply { setDataSource(f.path); prepare(); setOnCompletionListener { it.release() }; start() }
                     else Toast.makeText(this, err, Toast.LENGTH_LONG).show()
