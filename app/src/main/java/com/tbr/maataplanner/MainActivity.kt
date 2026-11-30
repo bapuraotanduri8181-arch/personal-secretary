@@ -70,7 +70,7 @@ The "reply": e.g. "Okay sir, I've set 3 reminders for tomorrow."
 Always return the FULL updated task list. Keep old ids for old tasks. Drop tasks whose time has already passed.
 """.trimIndent()
         val user = "Current tasks: $tasks\n\nTBR said: $speech"
-        val out = if (Store.isClaude(c)) claude(c, system, user) else gemini(c, system, user, Store.model(c), true)
+        val out = if (Store.isClaude(c)) claude(c, system, user) else geminiWithFallback(c, system, user)
         return JSONObject(out.substring(out.indexOf('{'), out.lastIndexOf('}') + 1))
     }
 
@@ -107,6 +107,28 @@ Always return the FULL updated task list. Keep old ids for old tasks. Drop tasks
         return out
     }
 
+    class GeminiError(val code: Int, msg: String) : Exception(msg)
+
+    /** రద్దీ (503/429/500) వస్తే మళ్ళీ ప్రయత్నిస్తుంది, తర్వాత వేరే మోడల్‌కి మారుతుంది */
+    private fun geminiWithFallback(c: Context, system: String, user: String): String {
+        val models = linkedSetOf(Store.model(c), "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite")
+        var last: Exception? = null
+        for (m in models) {
+            for (attempt in 0 until 2) {
+                try {
+                    return gemini(c, system, user, m, m == Store.model(c))
+                } catch (e: GeminiError) {
+                    last = e
+                    if (e.code == 404 || e.code == 400 && attempt == 0 && e.message?.contains("model") == true) break
+                    if (e.code == 401 || e.code == 403) throw Exception("Gemini key తప్పు (${e.code}). Settings లో సరిచూడండి")
+                    if (e.code == 503 || e.code == 429 || e.code >= 500) { Thread.sleep(2500L * (attempt + 1)); continue }
+                    throw e
+                }
+            }
+        }
+        throw Exception("Google సర్వర్ బిజీగా ఉంది, 1-2 నిమిషాల తర్వాత మళ్ళీ పంపండి. (" + (last?.message ?: "").take(80) + ")")
+    }
+
     private fun gemini(c: Context, system: String, user: String, model: String, retry: Boolean): String {
         val body = JSONObject()
             .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system))))
@@ -117,11 +139,11 @@ Always return the FULL updated task list. Keep old ids for old tasks. Drop tasks
             mapOf("x-goog-api-key" to Store.aiKey(c)), body)
         if (code == 404 && retry) {
             // మోడల్ పేరు మారితే, అందుబాటులో ఉన్న Flash మోడల్ ఆటోమేటిక్‌గా వెతుకుతుంది
-            val m = findFlashModel(c) ?: throw Exception("Gemini 404: model దొరకలేదు")
+            val m = findFlashModel(c) ?: throw GeminiError(404, "Gemini 404: model దొరకలేదు")
             Store.put(c, "ai_model", m)
             return gemini(c, system, user, m, false)
         }
-        if (code >= 300) throw Exception("Gemini $code: " + text.take(200))
+        if (code >= 300) throw GeminiError(code, "Gemini $code: " + text.take(200))
         val parts = JSONObject(text).getJSONArray("candidates").getJSONObject(0)
             .getJSONObject("content").getJSONArray("parts")
         var out = ""

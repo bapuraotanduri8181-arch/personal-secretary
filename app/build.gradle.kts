@@ -10,8 +10,8 @@ android {
         applicationId = "com.tbr.maataplanner"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
     signingConfigs {
         // ఒకే key తో sign చేస్తే, కొత్త APK పాతదాని మీద update అవుతుంది (uninstall అవసరం లేదు)
