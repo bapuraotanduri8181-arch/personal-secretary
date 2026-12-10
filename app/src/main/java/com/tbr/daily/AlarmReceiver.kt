@@ -7,20 +7,62 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.os.Handler
+import android.os.Looper
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Alarms.restore(ctx)
             Alarms.ACTION_WORK -> {
-                val title = intent.getStringExtra("title") ?: "Planned work"
+                val title = intent.getStringExtra("title")?.ifBlank { null } ?: "Planned work"
+                val text = intent.getStringExtra("text") ?: ""
                 val id = intent.getStringExtra("id") ?: title
-                notify(ctx, id.hashCode(), "It's time, sir", title, null)
+                notify(ctx, id.hashCode(), title, text, null)
+                val speak = intent.getStringExtra("speak") ?: ""
+                if (speak.isNotBlank()) say(ctx, speak)
             }
             Alarms.ACTION_PLAN -> {
-                notify(ctx, 900_001, "Plan tomorrow", "Sir, tell me tomorrow's works and timings.", "tom")
+                val p = Alarms.prefs(ctx)
+                notify(ctx, 900_001, p.getString("plan_title", null) ?: "Plan tomorrow",
+                    p.getString("plan_text", null) ?: "Sir, tell me tomorrow's works and timings.", "tom")
                 Alarms.schedulePlan(ctx)
             }
+        }
+    }
+
+    /** Speaks the reminder after the chime, then lets the receiver finish. */
+    private fun say(ctx: Context, text: String) {
+        val pr = goAsync()
+        val done = AtomicBoolean(false)
+        val main = Handler(Looper.getMainLooper())
+        var tts: TextToSpeech? = null
+        val finish = {
+            if (done.compareAndSet(false, true)) {
+                try { tts?.shutdown() } catch (e: Exception) { }
+                pr.finish()
+            }
+        }
+        main.postDelayed({ finish() }, 25_000)
+        tts = TextToSpeech(ctx.applicationContext) { st ->
+            val t = tts
+            if (st != TextToSpeech.SUCCESS || t == null) { finish(); return@TextToSpeech }
+            val telugu = text.any { it in '\u0C00'..'\u0C7F' }
+            t.language = if (telugu) Locale("te", "IN") else Locale("en", "IN")
+            t.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) { main.post { finish() } }
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) { main.post { finish() } }
+            })
+            main.postDelayed({ t.speak(text, TextToSpeech.QUEUE_FLUSH, null, "reminder") }, 2_800)
         }
     }
 

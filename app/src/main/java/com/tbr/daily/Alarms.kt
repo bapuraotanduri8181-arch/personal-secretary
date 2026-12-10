@@ -7,7 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,7 +15,7 @@ import java.util.Calendar
 
 /** Schedules one exact alarm per timed work, plus a daily 9 pm "plan tomorrow" reminder. */
 object Alarms {
-    const val CHANNEL = "works_v1"
+    const val CHANNEL = "works_v2"
     const val ACTION_WORK = "com.tbr.daily.WORK"
     const val ACTION_PLAN = "com.tbr.daily.PLAN"
     private const val PREFS = "tbr_daily"
@@ -27,23 +27,31 @@ object Alarms {
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = ctx.getSystemService(NotificationManager::class.java)
+        nm.deleteNotificationChannel("works_v1")
         if (nm.getNotificationChannel(CHANNEL) != null) return
         val ch = NotificationChannel(CHANNEL, "Work reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Rings at the time of each planned work"
+            description = "Short alarm chime at the time of each planned work"
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 400, 200, 400)
             setSound(
-                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build()
+                Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.chime),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
             )
         }
         nm.createNotificationChannel(ch)
     }
 
-    private fun pending(ctx: Context, code: Int, action: String, id: String?, title: String?): PendingIntent {
+    private fun pending(ctx: Context, code: Int, action: String, id: String?, o: JSONObject?): PendingIntent {
         val i = Intent(ctx, AlarmReceiver::class.java).setAction(action)
         if (id != null) i.putExtra("id", id)
-        if (title != null) i.putExtra("title", title)
+        if (o != null) {
+            i.putExtra("title", o.optString("title"))
+            i.putExtra("text", o.optString("text"))
+            i.putExtra("speak", o.optString("speak"))
+        }
         return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -76,8 +84,8 @@ object Alarms {
             val at = o.getLong("at")
             if (at <= now) continue
             val id = o.getString("id")
-            setExact(ctx, at, pending(ctx, codeFor(id), ACTION_WORK, id, o.optString("title")))
-            keep.put(JSONObject().put("id", id).put("at", at).put("title", o.optString("title")))
+            setExact(ctx, at, pending(ctx, codeFor(id), ACTION_WORK, id, o))
+            keep.put(o)
         }
         prefs(ctx).edit().putString(KEY_ALARMS, keep.toString()).apply()
         schedulePlan(ctx)
@@ -86,6 +94,12 @@ object Alarms {
     /** After a reboot or app update, alarms are lost: set them again from what was saved. */
     fun restore(ctx: Context) {
         sync(ctx, prefs(ctx).getString(KEY_ALARMS, "[]") ?: "[]")
+    }
+
+    /** One-off alarm used by the Test reminder button in Settings. */
+    fun test(ctx: Context, json: String) {
+        val o = JSONObject(json)
+        setExact(ctx, o.getLong("at"), pending(ctx, 899_999, ACTION_WORK, "test", o))
     }
 
     fun schedulePlan(ctx: Context) {

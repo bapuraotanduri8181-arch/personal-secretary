@@ -10,8 +10,8 @@ android {
         applicationId = "com.tbr.daily"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
     signingConfigs {
         // Same key every build, so a new APK installs over the old one without losing data
@@ -30,4 +30,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    implementation("androidx.core:core:1.13.1")
 }

@@ -7,7 +7,18 @@ import android.app.AlarmManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.graphics.drawable.Icon
+import android.media.ExifInterface
 import android.net.Uri
+import android.provider.MediaStore
+import androidx.core.content.FileProvider
+import java.io.ByteArrayOutputStream
+import java.io.File
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -33,7 +44,11 @@ class MainActivity : Activity() {
         const val REQ_VOICE = 11
         const val REQ_SAVE = 12
         const val REQ_PERM = 13
+        const val REQ_CAM = 14
+        const val REQ_GAL = 15
     }
+    private var scanKey = ""
+    private var camUri: Uri? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,6 +94,54 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun save(json: String) {
             Alarms.prefs(this@MainActivity).edit().putString("tasks", json).apply()
+        }
+
+        @JavascriptInterface fun getPref(k: String): String = Alarms.prefs(this@MainActivity).getString("p_" + k, "") ?: ""
+
+        @JavascriptInterface fun setPref(k: String, v: String) {
+            val ed = Alarms.prefs(this@MainActivity).edit()
+            ed.putString("p_" + k, v)
+            if (k == "plan_title" || k == "plan_text") ed.putString(k, v)
+            ed.apply()
+        }
+
+        @JavascriptInterface fun testAlarm(json: String) = Alarms.test(this@MainActivity, json)
+
+        @JavascriptInterface fun canPin(): Boolean =
+            getSystemService(ShortcutManager::class.java)?.isRequestPinShortcutSupported == true
+
+        @JavascriptInterface fun pinShortcut(name: String) = runOnUiThread {
+            try {
+                val sm = getSystemService(ShortcutManager::class.java)
+                val info = ShortcutInfo.Builder(this@MainActivity, "home_" + System.currentTimeMillis())
+                    .setShortLabel(name.take(25).ifBlank { "TBR's Day" })
+                    .setLongLabel(name.ifBlank { "TBR's Day" })
+                    .setIcon(Icon.createWithResource(this@MainActivity, R.mipmap.ic_launcher))
+                    .setIntent(Intent(this@MainActivity, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+                    .build()
+                sm.requestPinShortcut(info, null)
+            } catch (e: Exception) {
+                Toast.makeText(this@MainActivity, "This phone does not allow adding icons", Toast.LENGTH_LONG).show()
+            }
+        }
+
+        @JavascriptInterface fun scanPhoto(source: String, key: String) = runOnUiThread {
+            scanKey = key
+            try {
+                if (source == "camera") {
+                    val dir = File(cacheDir, "scan").apply { mkdirs() }
+                    val f = File(dir, "scan.jpg")
+                    val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                    camUri = uri
+                    val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                        .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivityForResult(i, REQ_CAM)
+                } else {
+                    startActivityForResult(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), REQ_GAL)
+                }
+            } catch (e: Exception) {
+                js("window.onScanError && window.onScanError(${JSONObject.quote("Camera or gallery could not be opened.")})")
+            }
         }
 
         @JavascriptInterface fun syncAlarms(json: String) = Alarms.sync(this@MainActivity, json)
@@ -134,6 +197,19 @@ class MainActivity : Activity() {
                 if (resultCode == RESULT_OK && text != null) js("window.onVoice && window.onVoice(${JSONObject.quote(text)})")
                 js("window.onVoiceEnd && window.onVoiceEnd()")
             }
+            REQ_CAM, REQ_GAL -> {
+                val uri = if (requestCode == REQ_CAM) camUri else data?.data
+                if (resultCode != RESULT_OK || uri == null) { js("window.onScanCancel && window.onScanCancel()"); return }
+                Thread {
+                    try {
+                        val jpeg = loadJpeg(uri)
+                        val out = Gemini.readList(scanKey, jpeg)
+                        js("window.onScan && window.onScan(${JSONObject.quote(out)})")
+                    } catch (e: Exception) {
+                        js("window.onScanError && window.onScanError(${JSONObject.quote(e.message ?: "Something went wrong")})")
+                    }
+                }.start()
+            }
             REQ_SAVE -> {
                 val uri = data?.data
                 val bytes = pendingFile
@@ -150,6 +226,34 @@ class MainActivity : Activity() {
                 }
             }
         }
+    }
+
+    /** Reads the photo, turns it upright and shrinks it so it uploads quickly. */
+    private fun loadJpeg(uri: Uri): ByteArray {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2200) sample *= 2
+        var bmp = contentResolver.openInputStream(uri)?.use {
+            BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+        } ?: throw Exception("Could not open the photo.")
+        val rot = try {
+            contentResolver.openInputStream(uri)?.use {
+                when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                    ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                    ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                    ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                    else -> 0f
+                }
+            } ?: 0f
+        } catch (e: Exception) { 0f }
+        if (rot != 0f) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rot) }, true)
+        val maxSide = 1800f
+        val scale = maxSide / maxOf(bmp.width, bmp.height)
+        if (scale < 1f) bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
+        val bos = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 85, bos)
+        return bos.toByteArray()
     }
 
     @Deprecated("Deprecated in Java")
