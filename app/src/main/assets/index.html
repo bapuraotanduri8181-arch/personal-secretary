@@ -432,7 +432,7 @@ function tick(){
   spoken.add(t.id);
   const box=$('alert');box.innerHTML=`<div class="alert" role="alert"><p>${esc(fmtS(t.time))} · ${esc(t.title)}</p><span><button class="ib" id="alOk">Mark done</button> <button class="ib" id="alX">Dismiss</button></span></div>`;
   $('alOk').onclick=()=>{act('tick',t.id);box.innerHTML=''};$('alX').onclick=()=>box.innerHTML='';
-  if(S.voice)say(remind(t,0).speak);
+  if(S.voice&&!window.Android)say(remind(t,0).speak);
  });
  render();
 }
@@ -493,7 +493,7 @@ function openSettings(msg){
  <div class="fld"><span>Speak the reminder aloud</span>${seg('sVoice',[['1','On'],['0','Off']],S.voice?'1':'0')}</div>
  <div class="fld"><span>Extra reminder before the time</span>${seg('sPre',[['0','Off'],['5','5 min'],['10','10 min'],['15','15 min']],S.pre)}</div>
  <label class="fld"><span>Day starts at</span><input id="sStart" type="time" value="${esc(S.start)}"><small>Scanned works without a time are lined up from here.</small></label>
- <label class="fld"><span>Gemini key for photo scan</span><input id="sKey" type="password" autocomplete="off" placeholder="Paste key from aistudio.google.com" value="${esc(S.key)}"><small>Free key from aistudio.google.com → Get API key. Stays on this phone.</small></label>
+ <label class="fld"><span>Gemini key for photo scan</span><input id="sKey" type="password" autocomplete="off" placeholder="Paste key from aistudio.google.com" value="${esc(S.key)}"><small>Free key from aistudio.google.com → Get API key. Stays on this device.</small></label>
  <div class="prow"><button class="ghostb" id="sTest" type="button">Test reminder</button>${A&&A.canPin()?'<button class="ghostb" id="sPin" type="button">Home screen icon</button>':''}</div>
  <div class="prow"><button class="ghostb" id="sX" type="button">Cancel</button><button class="go" id="sOk" type="button">Save</button></div>`);
  ['sLang','sVoice','sPre'].forEach(wireSeg);
@@ -503,7 +503,7 @@ function openSettings(msg){
  $('sOk').onclick=()=>{S={...S,...grab()};saveS();closeSheet();toast('Settings saved')};
  $('sTest').onclick=()=>{S={...S,...grab()};saveS();if(!A){toast('Works in the phone app');return}
   const d=new Date(Date.now()+60000),t={title:S.lang==='te'?'టెస్ట్ రిమైండర్':'Test reminder',time:pad(d.getHours())+':'+pad(d.getMinutes())},r=remind(t,0);
-  A.testAlarm(JSON.stringify({id:'test',at:Date.now()+5000,title:r.title,text:r.text,speak:S.voice?r.speak:''}));toast('Lock the phone: it rings in 5 seconds')};
+  A.testAlarm(JSON.stringify({id:'test',at:Date.now()+5000,title:r.title,text:r.text,speak:S.voice?r.speak:''}));toast('It rings in 5 seconds')};
  if($('sPin'))$('sPin').onclick=()=>{S={...S,...grab()};saveS();A.pinShortcut(S.name);toast('Confirm to add “'+S.name+'” to the home screen')};
 }
 $('gear').onclick=()=>openSettings();
@@ -525,12 +525,13 @@ function openEdit(t){
 function openScan(){
  const A=window.Android;if(!A){toast('Photo scan works in the phone app');return}
  if(!S.key){openSettings('Add your free Gemini key first, then scan.');return}
- openSheet(`<h3>Scan a written list</h3><p class="lead">Take a clear photo of the page. Telugu, English or mixed, written or printed.</p>
- <div class="prow"><button class="go" id="pCam" type="button">Take photo</button><button class="ghostb" id="pGal" type="button">From gallery</button></div>
+ const desk=A.platform&&A.platform()==='desktop';
+ openSheet(`<h3>Scan a written list</h3><p class="lead">${desk?'Choose a clear photo of the page from this computer.':'Take a clear photo of the page.'} Telugu, English or mixed, written or printed.</p>
+ <div class="prow">${desk?'<button class="go" id="pGal" type="button">Choose photo</button>':'<button class="go" id="pCam" type="button">Take photo</button><button class="ghostb" id="pGal" type="button">From gallery</button>'}</div>
  <div class="prow"><button class="ghostb" id="pX" type="button" style="flex:1">Cancel</button></div>`);
  $('pX').onclick=closeSheet;
  const go=src=>{openSheet('<div class="busy"><div class="spin"></div><b>Reading your list…</b><span class="lead">This takes a few seconds.</span></div>');A.scanPhoto(src,S.key)};
- $('pCam').onclick=()=>go('camera');$('pGal').onclick=()=>go('gallery');
+ if($('pCam'))$('pCam').onclick=()=>go('camera');$('pGal').onclick=()=>go('gallery');
 }
 $('scan').onclick=openScan;
 window.onScanCancel=()=>closeSheet();
@@ -574,7 +575,7 @@ function start(){
   const mime=filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   saveWait=ok=>ok?res({status:'saved'}):rej({code:ok===null?'declined':'unavailable'});A.saveFile(filename,await b64(data),mime)})};
  if(A){tts={speak:t=>{A.speak(t);return Promise.resolve()}};$('read').hidden=false;
-  const m=$('mic');m.hidden=false;let lang='te-IN';
+  const m=$('mic');m.hidden=!!(A.platform&&A.platform()==='desktop');let lang='te-IN';
   m.title='Tap: Telugu · Long press: English';
   window.onVoice=text=>{const re=/\s*(?:at\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)/i;const tm=text.match(re);
    if(tm&&!$('tm').value){let h=+tm[1]%12;if(/p/i.test(tm[3]))h+=12;$('tm').value=pad(h)+':'+pad(+(tm[2]||0));text=text.replace(re,'').trim()}

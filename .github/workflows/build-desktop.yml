@@ -1,0 +1,38 @@
+name: Build TBR Day for Windows
+on:
+  push:
+    branches: [tbr-daily-android]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Copy the planner page into the desktop app
+        shell: bash
+        run: |
+          mkdir -p desktop/app
+          cp -r app/src/main/assets/* desktop/app/
+          cp app/src/main/res/raw/chime.wav desktop/chime.wav
+      - name: Build installer
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TBR-Day-Setup
+          path: desktop/dist/TBR-Day-Setup.exe
+      - name: Publish release (download link)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete tbr-daily-desktop --yes --cleanup-tag || true
+          gh release create tbr-daily-desktop desktop/dist/TBR-Day-Setup.exe --target tbr-daily-android --title "TBR's Day for Windows – latest" --notes "Build ${{ github.run_number }}" --prerelease
