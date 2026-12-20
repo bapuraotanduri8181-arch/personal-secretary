@@ -1,0 +1,33 @@
+name: Build Green Valley Leads APK
+on:
+  push:
+    branches: [gv-leads-android]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build
+        run: gradle assembleDebug --stacktrace
+      - name: Rename
+        run: cp app/build/outputs/apk/debug/app-debug.apk GreenValley-Leads.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GreenValley-Leads-apk
+          path: GreenValley-Leads.apk
+      - name: Publish release (download link)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete gv-leads --yes --cleanup-tag || true
+          gh release create gv-leads GreenValley-Leads.apk --target gv-leads-android --title "Green Valley Leads – latest APK" --notes "Build ${{ github.run_number }}" --prerelease

@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Green Valley ప్లాట్ లీడ్స్</title>
+<meta name="claude:search" content="A Telugu lead tracker for plot sales: add interested buyers with phone, village, occupation and Hot, Warm or Cold status, set site visit and follow-up dates, and record booking details. Each lead has one-tap WhatsApp message buttons and a call button that counts calls. Filters at the top show today's site visits, due follow-ups and bookings, like a small sales CRM on the phone. An AI agents panel adds an enquiry chat agent, a WhatsApp follow-up planner and a Telugu tele-caller practice call that save results back to the leads.">
+<script src="gv-shim.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Geist:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f1,#0f1611);--card:light-dark(#fff,#18221a);--ink:light-dark(#152018,#e7efe8);--mute:light-dark(#5b6a5e,#9fb0a2);--line:light-dark(#dde4dc,#2a372c);--g:#1d5b38;--g2:light-dark(#e3efe6,#1f3325);--acc:#f08a24;--hot:#d9362b;--warm:#e08a00;--cold:#2f74c0;--wa:#1fa855}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Telugu","Geist",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--g);color:#fff;padding:18px 16px 70px}
+.wrap{max-width:900px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+h1{margin:0;font-size:clamp(24px,5vw,34px);line-height:1.1}
+.sub{opacity:.85;font-size:14px;margin-top:4px}
+.btn{border:0;border-radius:12px;min-height:44px;padding:8px 16px;font-weight:700;background:var(--acc);color:#1b1300;display:inline-flex;align-items:center;gap:6px;text-decoration:none;justify-content:center}
+.btn.ghost{background:var(--g2);color:var(--ink)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.wa{background:var(--wa);color:#fff}
+.btn.call{background:var(--g);color:#fff}
+.btn.del{background:transparent;color:var(--hot);border:1.5px solid var(--hot)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:-52px auto 0;padding:0 16px;max-width:932px}
+.stat{background:var(--card);border:2px solid transparent;border-radius:16px;padding:12px;text-align:start;box-shadow:0 2px 10px #0000001a}
+.stat b{display:block;font:700 30px/1.1 Geist,sans-serif}
+.stat span{font-size:13px;color:var(--mute);line-height:1.3;display:block}
+.stat.on{border-color:var(--acc)}
+.stat.red b{color:var(--hot)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+main{max-width:932px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar input{flex:1 1 200px;min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:16px}
+.chip{min-height:40px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);padding:6px 14px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{background:var(--g2);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.list{display:grid;gap:10px}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;text-align:start;width:100%}
+.lead .nm{font-weight:700;font-size:18px}
+.lead .meta{color:var(--mute);font-size:14px}
+.lead .when{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{font-size:13px;border-radius:8px;padding:2px 8px;background:var(--g2)}
+.tag.due{background:var(--hot);color:#fff}
+.tag.today{background:var(--acc);color:#1b1300}
+.tag.bk{background:var(--g);color:#fff}
+.st{font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px;color:#fff;align-self:start;background:var(--sc,var(--g))}
+.stars{color:#e8a300;font-size:14px;letter-spacing:1px}
+.rate{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.rate button{border:0;background:none;font-size:24px;line-height:1;min-width:28px;min-height:44px;color:var(--line);padding:0}
+.rate button.on{color:#e8a300}
+.rate span{font-weight:700;margin-inline-start:8px}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+dialog{border:0;border-radius:20px;padding:0;width:min(640px,100% - 16px);max-height:calc(100dvh - 16px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dh{position:sticky;top:0;background:var(--g);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:1}
+.dh h2{margin:0;font-size:20px}
+.x{background:#fff2;color:#fff;border:0;border-radius:10px;min-width:44px;min-height:44px;font-size:20px}
+.db{padding:16px;display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label input,label select,label textarea{min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px;font-weight:400}
+.req{color:var(--hot)}
+fieldset{border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:0;display:grid;gap:12px}
+legend{font-weight:700;padding:0 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;padding:4px 10px}
+.seg button.on{background:var(--sc);color:#fff;border-color:var(--sc)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:700;min-height:44px}
+.chk input{width:24px;height:24px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts>*{flex:1 1 150px}
+.foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
+.err{color:var(--hot);font-size:14px;min-height:1em}
+.bal{font-size:14px;color:var(--mute)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mi{position:relative;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);display:grid}
+.mi img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.mi .vid{aspect-ratio:4/3;display:grid;place-items:center;font-size:40px;background:var(--g2)}
+.mi .cap{padding:6px 8px;font-size:13px;overflow-wrap:anywhere}
+.mi.sel{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc)}
+.mi .tick{position:absolute;top:6px;left:6px;width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid var(--acc);display:grid;place-items:center;font-weight:700;color:var(--acc)}
+.mi .rm{position:absolute;top:6px;right:6px;min-height:36px;min-width:36px;border:0;border-radius:10px;background:#000a;color:#fff}
+.confirm{background:var(--g2);border-radius:12px;padding:12px;display:none;gap:8px}
+.confirm.show{display:grid}
+@media(prefers-reduced-motion:no-preference){.lead{transition:transform .1s}.lead:active{transform:scale(.99)}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div><h1>Green Valley ప్లాట్ లీడ్స్</h1><div class="sub" id="sub">లోడ్ అవుతోంది…</div></div>
+  <div class="acts" style="flex:0 1 auto">
+    <button class="btn ghost" id="mediaBtn" hidden>📢 అప్‌డేట్స్</button>
+    <button class="btn ghost" id="xlsBtn" hidden>⬇ Excel</button>
+    <button class="btn ghost" id="usersBtn" hidden>👥 టీమ్</button>
+    <button class="btn ghost" id="outBtn" hidden>లాగ్ అవుట్</button>
+    <button class="btn ghost langBtn" type="button">EN / తె</button>
+    <button class="btn ghost" id="agentBtn" type="button">🤖 AI ఏజెంట్లు</button>
+    <button class="btn" id="addBtn">+ కొత్త లీడ్</button>
+  </div>
+</div></header>
+
+<div class="stats" id="stats"></div>
+
+<main>
+  <div class="note" id="msg" hidden></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="పేరు, ఫోన్, గ్రామం వెతకండి" aria-label="వెతకండి">
+    <select id="ownF" hidden aria-label="స్టాఫ్" style="min-height:44px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px;font-size:16px"><option value="">అందరి లీడ్స్</option></select>
+  </div>
+  <div class="bar" id="chips"></div>
+  <div class="list" id="list"></div>
+  <div class="bar" id="bkp" hidden style="margin-top:24px">
+    <button class="btn line" id="expBtn">బ్యాకప్ పంపు</button>
+    <button class="btn line" id="impBtn">బ్యాకప్ నుండి తిరిగి తెచ్చు</button>
+  </div>
+  <div id="impBox" hidden>
+    <textarea id="impTxt" rows="4" placeholder="బ్యాకప్ టెక్స్ట్ ఇక్కడ పేస్ట్ చేయండి" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px;background:var(--card);font-size:16px"></textarea>
+    <button class="btn" id="impGo" style="margin-top:8px">తిరిగి తెచ్చు</button>
+  </div>
+</main>
+
+<div id="login" hidden style="position:fixed;inset:0;background:var(--g);z-index:50;display:grid;place-items:center;padding:16px;overflow:auto">
+  <form id="lf" novalidate style="background:var(--card);color:var(--ink);border-radius:20px;padding:20px;width:min(400px,100%);display:grid;gap:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0" id="lt">లాగిన్</h2><button class="btn line langBtn" type="button">EN / తె</button></div>
+    <div id="lnote" class="bal"></div>
+    <label id="lnameL" hidden>మీ పేరు<input name="lname"></label>
+    <label>ఫోన్ నంబర్<input name="lphone" type="tel" inputmode="tel"></label>
+    <label>పాస్‌వర్డ్<input name="lpass" type="password"></label>
+    <span class="err" id="lerr" role="alert"></span>
+    <button class="btn" id="lgo">లాగిన్</button>
+    <button class="btn line" type="button" id="jopen">🤝 మాతో పని చేయాలనుకుంటున్నారా? రిక్వెస్ట్ పంపండి</button>
+  </form>
+  <form id="jf" novalidate hidden style="background:var(--card);color:var(--ink);border-radius:20px;padding:20px;width:min(400px,100%);display:grid;gap:12px">
+    <h2 style="margin:0">ఫ్రీలాన్సర్‌గా చేరండి</h2>
+    <div class="bal">మీ వివరాలు పంపండి. అడ్మిన్ చూసి మీకు లాగిన్ ఇస్తారు.</div>
+    <label>పేరు<input name="jname"></label>
+    <label>ఫోన్ నంబర్<input name="jphone" type="tel" inputmode="tel"></label>
+    <label>ఊరు<input name="jvillage"></label>
+    <label>మెసేజ్<textarea name="jmsg" rows="3" placeholder="మీ అనుభవం, ఎందుకు చేరాలనుకుంటున్నారు"></textarea></label>
+    <span class="err" id="jerr" role="alert"></span>
+    <div class="acts"><button class="btn" id="jgo">రిక్వెస్ట్ పంపు</button><button class="btn line" type="button" id="jback">వెనక్కి</button></div>
+  </form>
+</div>
+
+<dialog id="udlg">
+  <div class="dh"><h2>టీమ్: ఉద్యోగులు / ఫ్రీలాన్సర్లు</h2><button type="button" class="x" id="uclose" aria-label="మూసివేయి">✕</button></div>
+  <div class="db">
+    <div id="jreqs"></div>
+    <form id="uf" novalidate><fieldset><legend id="ufl">కొత్త యూజర్ యాడ్ చేయండి</legend>
+      <div class="grid">
+        <label>పేరు<input name="uname"></label>
+        <label>రకం<select name="ukind"><option value="freelancer">ఫ్రీలాన్సర్</option><option value="employee">ఉద్యోగి (Employee)</option></select></label>
+        <label>ఫోన్ నంబర్ (లాగిన్ ID)<input name="uphone" type="tel" inputmode="tel"></label>
+        <label>పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)<span style="display:flex;gap:6px"><input name="upass" style="flex:1"><button type="button" class="btn line" id="ugen" style="min-height:44px">ఆటో</button></span></label>
+      </div>
+      <span class="err" id="uerr" role="alert"></span>
+      <div class="acts"><button class="btn" id="ugo">యాడ్ చేయి</button><button type="button" class="btn line" id="ucancel" hidden>రద్దు</button></div>
+    </fieldset></form>
+    <div class="list" id="ulist"></div>
+  </div>
+</dialog>
+
+<dialog id="mdlg">
+  <div class="dh"><h2 id="mt">అప్‌డేట్స్</h2><button type="button" class="x" id="mclose" aria-label="మూసివేయి">✕</button></div>
+  <div class="db">
+    <div class="bar" id="mcats"></div>
+    <details id="madmin" hidden><summary class="btn line" style="display:flex">➕ కొత్త అప్‌డేట్ పోస్ట్ చేయి</summary><fieldset style="margin-top:10px">
+      <label>విభాగం<select id="mcat"></select></label>
+      <label>శీర్షిక<input id="vtitle" placeholder="ఉదా: రోడ్లు పూర్తి, దీపావళి ఆఫర్"></label>
+      <label>మెసేజ్ (కస్టమర్‌కు వెళ్లే టెక్స్ట్)<textarea id="vtext" rows="3"></textarea></label>
+      <label>వీడియో లింక్ (ఉంటే, YouTube/Drive)<input id="vurl" type="url" inputmode="url"></label>
+      <div class="acts"><button class="btn" id="vadd" type="button">➕ టెక్స్ట్/వీడియో పోస్ట్ చేయి</button>
+      <label class="btn line" style="display:flex">📷 ఫోటోలు యాడ్ చేయి<input type="file" id="mfile" accept="image/*" multiple hidden></label></div>
+    </fieldset></details>
+    <span class="err" id="merr" role="alert"></span>
+    <div class="mgrid" id="mgrid"></div>
+  </div>
+  <div class="foot" id="msend" hidden><span class="bal" id="mcount"></span><button class="btn wa" id="mgo" type="button">WhatsApp లో పంపు</button></div>
+</dialog>
+
+<dialog id="dlg">
+<form id="f" novalidate>
+  <div class="dh"><h2 id="dt">కొత్త లీడ్</h2><button type="button" class="x" id="close" aria-label="మూసివేయి">✕</button></div>
+  <div class="db">
+    <div id="quick" hidden>
+      <div class="acts" id="quickActs"></div>
+      <div class="bal" id="callInfo" style="margin-top:8px"></div>
+    </div>
+    <div class="grid">
+      <label>పేరు <span class="req">*</span><input name="name" autocomplete="off"></label>
+      <label>ఫోన్ <span class="req">*</span><input name="phone" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label>గ్రామం<input name="village"></label>
+      <label>వృత్తి<input name="job"></label>
+      <label>ఆర్థిక స్థితి<select name="finance"><option value="">—</option><option>బాగుంది</option><option>మధ్యస్థం</option><option>లోన్ కావాలి</option><option>తక్కువ</option></select></label>
+    </div>
+    <div><div style="font-size:14px;font-weight:600;margin-bottom:4px">స్థితి</div><div class="seg" id="seg"></div></div>
+    <div><div style="font-size:14px;font-weight:600">రేటింగ్ (కొనే అవకాశం)</div><div class="rate" id="rate"></div></div>
+    <fieldset><legend>తేదీలు</legend>
+      <div class="grid">
+        <label>సైట్ విజిట్ తేదీ<input name="visitDate" type="date"></label>
+        <label>సైట్ విజిట్ సమయం<input name="visitTime" type="time"></label>
+        <label>ఫాలో-అప్ తేదీ<input name="followDate" type="date"></label>
+      </div>
+    </fieldset>
+    <label class="chk"><input type="checkbox" name="booked" id="booked"> బుకింగ్ అయింది</label>
+    <fieldset id="bk" hidden><legend>బుకింగ్ వివరాలు</legend>
+      <div class="grid">
+        <label>ప్లాట్ నం.<input name="plotNo"></label>
+        <label>సైజు (గజాలు)<input name="size" inputmode="decimal"></label>
+        <label>బుకింగ్ మొత్తం (₹)<input name="amount" inputmode="numeric"></label>
+        <label>అడ్వాన్స్ (₹)<input name="advance" inputmode="numeric"></label>
+        <label>అగ్రిమెంట్ తేదీ<input name="agreeDate" type="date"></label>
+        <label>రిజిస్ట్రేషన్ తేదీ<input name="regDate" type="date"></label>
+      </div>
+      <div class="bal" id="bal"></div>
+    </fieldset>
+    <label>నోట్స్<textarea name="notes" rows="3"></textarea></label>
+    <div class="confirm" id="cf"><div>ఈ లీడ్‌ను పూర్తిగా తొలగించాలా?</div>
+      <div class="acts"><button type="button" class="btn del" id="cfYes">అవును, తొలగించు</button><button type="button" class="btn line" id="cfNo">వద్దు</button></div></div>
+  </div>
+  <div class="foot">
+    <button type="button" class="btn del" id="delBtn">తొలగించు</button>
+    <span class="err" id="err" role="alert"></span>
+    <button type="submit" class="btn" id="save">సేవ్ చేయి</button>
+  </div>
+</form>
+</dialog>
+
+<style>
+.achat{display:flex;flex-direction:column;gap:8px;min-height:170px;max-height:45vh;overflow-y:auto;background:var(--bg);border-radius:12px;padding:10px}
+.ab{max-width:88%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.ab.c{align-self:flex-end;background:var(--g);color:#fff;border-bottom-right-radius:4px}
+.ab.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.ab.s{align-self:center;color:var(--mute);font-size:13px;text-align:center}
+.aw{display:block;font-size:12px;opacity:.75}
+.arow{display:flex;gap:8px;align-items:end}
+.arow textarea,.afu textarea{flex:1;width:100%;min-height:52px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px}
+.amic{min-width:48px}.amic[aria-pressed=true]{background:var(--hot);color:#fff}
+.lead.afu{grid-template-columns:minmax(0,1fr);cursor:default}
+#atabs .chip{font-weight:700}
+</style>
+<dialog id="adlg">
+  <div class="dh"><h2>🤖 AI ఏజెంట్లు</h2><button type="button" class="x" id="aclose" aria-label="మూసివేయి">✕</button></div>
+  <div class="db">
+    <div class="bar" id="atabs" style="margin:0"><button type="button" class="chip on" data-t="enq">💬 విచారణ</button><button type="button" class="chip" data-t="fu">🔁 ఫాలో-అప్</button><button type="button" class="chip" data-t="tc">📞 టెలీ కాలర్</button></div>
+    <div class="note" id="anote" hidden style="margin:0"></div>
+    <div id="akey" hidden class="arow"><input id="akeyIn" autocomplete="off" placeholder="Gemini API key" aria-label="Gemini API key" style="flex:1;min-height:44px;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px"><button type="button" class="btn" id="akeyGo">సేవ్</button></div>
+    <section id="a-enq" style="display:grid;gap:10px">
+      <div class="achat" id="aeqChat" aria-live="polite"></div>
+      <div class="arow"><textarea id="aeqIn" rows="2" placeholder="ఉదా: ప్లాట్ ధర ఎంత? సైట్ ఎక్కడ?"></textarea><button type="button" class="btn ghost amic" data-for="aeqIn" aria-pressed="false" aria-label="మైక్" hidden>🎤</button><button type="button" class="btn" id="aeqGo">పంపు</button></div>
+      <div class="acts"><button type="button" class="btn line" id="aeqCopy">జవాబు కాపీ</button><button type="button" class="btn line" id="aeqNew">కొత్త విచారణ</button></div>
+      <fieldset><legend>లీడ్ వివరాలు</legend><div id="aeqLead" class="bal"></div><button type="button" class="btn" id="aeqSave" disabled>లీడ్‌గా సేవ్ చేయి</button><span class="err" id="aeqErr" role="status"></span></fieldset>
+    </section>
+    <section id="a-fu" hidden style="display:grid;gap:10px">
+      <div class="bal">ఈరోజు, పాత ఫాలో-అప్‌లు ఇక్కడ. ప్రతి మెసేజ్ తర్వాత తర్వాతి తేదీ ఆటోమేటిక్: రోజు 1 → 3 → 7 → 15 → 30.</div>
+      <div class="list" id="afuList"></div>
+    </section>
+    <section id="a-tc" hidden style="display:grid;gap:10px">
+      <label>ఎవరికి కాల్?<select id="atcLead"></select></label>
+      <div class="acts"><button type="button" class="btn call" id="atcStart">📞 కాల్ మొదలు</button><button type="button" class="btn line" id="atcEnd" disabled>ముగించి సేవ్</button></div>
+      <label class="chk" id="atcVoiceL"><input type="checkbox" id="atcVoice" checked> ఏజెంట్ గొంతుతో మాట్లాడాలి</label>
+      <div class="achat" id="atcChat" aria-live="polite"></div>
+      <div class="arow"><textarea id="atcIn" rows="2" placeholder="కస్టమర్ సమాధానం" disabled></textarea><button type="button" class="btn ghost amic" data-for="atcIn" aria-pressed="false" aria-label="మైక్" hidden disabled>🎤</button><button type="button" class="btn" id="atcGo" disabled>జవాబు</button></div>
+      <div id="atcRes" class="bal"></div>
+      <div class="note" style="margin:0">ఇది ప్రాక్టీస్ కాల్: మీరు కస్టమర్‌లా జవాబు ఇవ్వండి. కాల్ అయ్యాక స్థితి, రేటింగ్, సైట్ విజిట్, ఫాలో-అప్ తేదీ లీడ్‌లో సేవ్ అవుతాయి. నిజమైన ఫోన్ కాల్స్‌కు సర్వర్‌లో ఫోన్ లైన్ (Exotel/Plivo) కావాలి.</div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+let LANG='te';try{LANG=localStorage.getItem('gv_lang')||'te'}catch(e){}
+const I18N=[["ఇది మొదటిసారి. మీ ఫోన్ నంబర్, పాస్‌వర్డ్ పెట్టండి. మీరే అడ్మిన్ అవుతారు.", "This is the first time. Enter your phone number and password. You will become the admin."], ["డేటా ఇంకా అందలేదు. నెట్ కనెక్షన్ చూడండి; కనిపించేది పాతది కావచ్చు.", "Data not received yet. Check the connection; what you see may be old."], ["మీ రిక్వెస్ట్ అడ్మిన్‌కు వెళ్లింది. త్వరలో మీకు ఫోన్ చేస్తారు.", "Your request has reached the admin. They will call you soon."], ["డేటా సేవ్ చేయడానికి claude.ai లో సైన్ ఇన్ అయి ఈ పేజీ తెరవండి.", "Sign in to claude.ai and open this page to save data."], ["సర్వర్‌కు కనెక్ట్ కాలేదు. ఇంటర్నెట్ చూసి యాప్ మళ్లీ తెరవండి.", "Could not connect to the server. Check the internet and reopen the app."], ["మీ వివరాలు పంపండి. అడ్మిన్ చూసి మీకు లాగిన్ ఇస్తారు.", "Send your details. The admin will review and give you a login."], ["పేరు, సరైన ఫోన్, కనీసం 6 అక్షరాల పాస్‌వర్డ్ కావాలి.", "Name, valid phone and a password of at least 6 characters are needed."], ["అన్ని వివరాలు సరిగా నింపండి (పాస్‌వర్డ్ కనీసం 6).", "Fill in all details correctly (password at least 6)."], ["యాడ్ అయ్యారు, WhatsApp లో లాగిన్ వివరాలు పంపండి.", "added. Send the login details on WhatsApp."], ["Excel ఫైల్ Downloads/GreenValley లో సేవ్ అయింది.", "Excel file saved in Downloads/GreenValley."], ["మాతో పని చేయాలనుకుంటున్నారా? రిక్వెస్ట్ పంపండి", "Want to work with us? Send a request"], ["స్టోరేజ్ నిండిపోయింది. పాత లీడ్స్ తొలగించండి.", "Storage is full. Delete old leads."], ["సేవ్ చేయడం కుదరటం లేదు (సైన్ ఇన్ అయ్యారా?).", "Can't save (are you signed in?)."], ["ఈ యూజర్‌కు అనుమతి లేదు. అడ్మిన్‌ను అడగండి.", "This user has no access. Ask the admin."], ["డేటా అందుబాటులో లేదు. పేజీ మళ్లీ తెరవండి.", "Data unavailable. Reopen the page."], ["ఫోటో సేవ్ కాలేదు (చాలా పెద్దది కావచ్చు).", "Photo not saved (may be too large)."], ["పాస్‌వర్డ్ మార్చాం, WhatsApp లో పంపండి.", "Password changed, send it on WhatsApp."], ["మీ అనుభవం, ఎందుకు చేరాలనుకుంటున్నారు", "Your experience, why you want to join"], ["బ్యాకప్ టెక్స్ట్ ఇక్కడ పేస్ట్ చేయండి", "Paste the backup text here"], ["బ్యాకప్ నుండి లీడ్స్ తిరిగి వచ్చాయి.", "Leads restored from backup."], ["మెసేజ్ (కస్టమర్‌కు వెళ్లే టెక్స్ట్)", "Message (text sent to the customer)"], ["వీడియో లింక్ (ఉంటే, YouTube/Drive)", "Video link (if any, YouTube/Drive)"], ["మెసేజ్ లేదా వీడియో లింక్ పెట్టండి.", "Enter a message or a video link."], ["సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.", "Not saved. Try again."], ["ఈ ఫోన్‌తో యూజర్ ఇప్పటికే ఉన్నారు.", "A user with this phone already exists."], ["ఉదా: రోడ్లు పూర్తి, దీపావళి ఆఫర్", "e.g. Roads finished, Diwali offer"], ["టీమ్: ఉద్యోగులు / ఫ్రీలాన్సర్లు", "Team: employees / freelancers"], ["పేరు, సరైన ఫోన్ నంబర్ పెట్టండి.", "Enter a name and a valid phone number."], ["ఈ లీడ్‌ను పూర్తిగా తొలగించాలా?", "Delete this lead completely?"], ["పంపలేకపోయాం. ఇంటర్నెట్ చూడండి.", "Could not send. Check the internet."], ["పాస్‌వర్డ్ (కనీసం 6 అక్షరాలు)", "Password (at least 6 characters)"], ["నొక్కి మొదటి లీడ్ జోడించండి.", "above to add your first lead."], ["బ్యాకప్ టెక్స్ట్ సరిగా లేదు.", "The backup text is not valid."], ["పంపాల్సినవి నొక్కి ఎంచుకోండి", "Tap items to select them"], ["టెక్స్ట్/వీడియో పోస్ట్ చేయి", "Post text/video"], ["బ్యాకప్ నుండి తిరిగి తెచ్చు", "Restore from backup"], ["అడ్మిన్ అకౌంట్ తయారు చేయండి", "Create the admin account"], ["ఫోన్ లేదా పాస్‌వర్డ్ తప్పు.", "Wrong phone or password."], ["తో మొదలయ్యే లింక్ పెట్టండి.", "Enter a link starting with https://"], ["కొత్త అప్‌డేట్ పోస్ట్ చేయి", "Post a new update"], ["పేరు, ఫోన్, గ్రామం వెతకండి", "Search name, phone, village"], ["ఈ ఫోన్ ఇప్పటికే వాడబడింది.", "This phone is already in use."], ["ఈ ఫిల్టర్‌లో లీడ్స్ లేవు.", "No leads in this filter."], ["ఖచ్చితంగా? మళ్లీ నొక్కండి", "Sure? Tap again"], ["కొత్త యూజర్ యాడ్ చేయండి", "Add a new user"], ["లీడ్స్ లోడ్ అవుతున్నాయి", "Loading leads"], ["ఫోన్ నంబర్ (లాగిన్ ID)", "Phone number (login ID)"], ["అప్‌డేట్స్/ఆఫర్స్ పంపు", "Send updates/offers"], ["ఫోన్ నంబర్ సరిగా లేదు.", "Phone number is not valid."], ["రేటింగ్ (కొనే అవకాశం)", "Rating (chance of buying)"], ["ఇంకా లీడ్స్ లేవు. పైన", "No leads yet. Tap"], ["ఫ్రీలాన్సర్‌గా మార్చు", "Make freelancer"], ["ఇంకా అప్‌డేట్స్ లేవు.", "No updates yet."], ["కనీసం ఒకటి ఎంచుకోండి.", "Select at least one."], ["ఫ్రీలాన్సర్‌గా చేరండి", "Join as a freelancer"], ["పేరు, ఫోన్ తప్పనిసరి.", "Name and phone are required."], ["ఆమోదించి లాగిన్ పంపు", "Approve & send login"], ["ఫాలో-అప్ ఈరోజు/పాతవి", "Follow-ups today/overdue"], ["అకౌంట్ తయారు కాలేదు", "Account not created"], ["ఫోటోలు లోడ్ కాలేదు.", "Photos did not load."], ["కు కొత్త పాస్‌వర్డ్", ": new password"], ["ధర మాట్లాడుతున్నారు", "Negotiating price"], ["చేరాలనుకుంటున్నవారు", "Join requests"], ["ఫ్రీలాన్సర్ల లీడ్స్", "Freelancers' leads"], ["అడ్మిన్ తయారు చేయి", "Create admin"], ["ఉద్యోగి (Employee)", "Employee"], ["రిజిస్ట్రేషన్ తేదీ", "Registration date"], ["బుకింగ్ మొత్తం (₹)", "Booking amount (₹)"], ["కొత్త ప్రాజెక్ట్స్", "New projects"], ["యూజర్ యాడ్ కాలేదు", "User not added"], ["ఈరోజు సైట్ విజిట్", "Today's site visits"], ["పాస్‌వర్డ్ మార్చు", "Change password"], ["అప్‌లోడ్ అవుతోంది", "Uploading"], ["ఉద్యోగిగా మార్చు", "Make employee"], ["సైట్ విజిట్ తేదీ", "Site visit date"], ["సైట్ విజిట్ సమయం", "Site visit time"], ["కనెక్ట్ అవుతోంది", "Connecting"], ["తొలగించలేకపోయాం.", "Could not delete."], ["ఫోటోలు యాడ్ చేయి", "Add photos"], ["సిద్ధం చేస్తోంది", "Preparing"], ["అగ్రిమెంట్ తేదీ", "Agreement date"], ["బుకింగ్ వివరాలు", "Booking details"], ["ఉద్యోగుల లీడ్స్", "Employees' leads"], ["యాడ్ చేసిన తేదీ", "Date added"], ["అవును, తొలగించు", "Yes, delete"], ["రేటింగ్ ప్రకారం", "By rating"], ["రిక్వెస్ట్ పంపు", "Send request"], ["ఇప్పటికే యూజర్.", "is already a user."], ["ఫోటోలు/వీడియోలు", "Photos/videos"], ["అన్నీ స్థితులు", "All statuses"], ["బుకింగ్ అయినవి", "Booked"], ["బుకింగ్ అయింది", "Booked"], ["తర్వాత చూద్దాం", "Later"], ["మార్చలేకపోయాం.", "Could not change."], ["పోస్ట్ కాలేదు.", "Not posted."], ["ఫాలో-అప్ తేదీ", "Follow-up date"], ["మొత్తం లీడ్స్", "All leads"], ["ప్లాట్ లీడ్స్", "Plot Leads"], ["అడ్వాన్స్ (₹)", "Advance (₹)"], ["ఆర్థిక స్థితి", "Financial status"], ["తిరిగి తెచ్చు", "Restore"], ["లోడ్ అవుతోంది", "Loading"], ["పనుల అప్‌డేట్", "Work progress"], ["తెరవలేకపోయాం.", "Could not open."], ["బ్యాకప్ పంపు", "Send backup"], ["అందరి లీడ్స్", "Everyone's leads"], ["సైజు (గజాలు)", "Size (sq. yards)"], ["ఎంచుకున్నారు", "selected"], ["పంపలేకపోయాం.", "Could not send."], ["లోన్ కావాలి", "Needs loan"], ["ఆసక్తి ఉంది", "Interested"], ["ఆసక్తి లేదు", "Not interested"], ["సైట్ చూశారు", "Visited site"], ["తిరస్కరించు", "Reject"], ["తయారవుతోంది", "Creating"], ["బుక్ అయింది", "Booked"], ["ఫ్రీలాన్సర్", "Freelancer"], ["సైట్ విజిట్", "Site visit"], ["కొత్త లీడ్", "New lead"], ["లాగ్ అవుట్", "Log out"], ["చివరి కాల్", "Last call"], ["ఫోన్ నంబర్", "Phone number"], ["ధన్యవాదాలు", "Thank you"], ["పాస్‌వర్డ్", "Password"], ["రీషెడ్యూల్", "Reschedule"], ["అప్‌డేట్స్", "Updates"], ["ప్లాట్ నం.", "Plot no."], ["కాల్ చేయి", "Call"], ["కు పంపండి", ": send"], ["సేవ్ చేయి", "Save"], ["యాడ్ చేయి", "Add"], ["బుకింగ్స్", "bookings"], ["మూసివేయి", "Close"], ["మధ్యస్థం", "Average"], ["తొలగించు", "Delete"], ["ఫాలో-అప్", "Follow-up"], ["స్టార్స్", "stars"], ["మీ పేరు", "Your name"], ["శీర్షిక", "Title"], ["వెనక్కి", "Back"], ["వెతకండి", "Search"], ["ఉద్యోగి", "Employee"], ["అడ్మిన్", "Admin"], ["బాగుంది", "Good"], ["రేటింగ్", "Rating"], ["ఆఫర్స్", "Offers"], ["విభాగం", "Category"], ["స్టాఫ్", "Staff"], ["లాగిన్", "Login"], ["మెసేజ్", "Message"], ["గ్రామం", "Village"], ["వృత్తి", "Occupation"], ["తక్కువ", "Low"], ["స్థితి", "Status"], ["తేదీలు", "Dates"], ["నోట్స్", "Notes"], ["కాల్స్", "calls"], ["మొత్తం", "Total"], ["లీడ్స్", "leads"], ["ప్లాట్", "Plot"], ["వద్దు", "No"], ["పాతది", "overdue"], ["ఈరోజు", "Today"], ["రద్దు", "Cancel"], ["అన్నీ", "All"], ["కొత్త", "new"], ["బాకీ", "Balance"], ["కాల్", "Call"], ["పేరు", "Name"], ["ఫోన్", "Phone"], ["సరే?", "Sure?"], ["టీమ్", "Team"], ["ఆటో", "Auto"], ["రకం", "Type"], ["ఊరు", "Village"]];
+const tr=t=>{if(LANG!=='en'||!t||!/[\u0C00-\u0C7F]/.test(t))return t;for(const[a,b]of I18N)if(t.includes(a))t=t.split(a).join(b);return t};
+const SKIP='.nm,.meta,.cap,.vid,.ud,textarea,script,style';
+function trNode(n){
+  if(n.nodeType===3){const e=n.parentElement;if(!e||e.closest(SKIP))return;const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;return}
+  if(n.nodeType!==1||n.closest(SKIP))return;
+  for(const at of['placeholder','aria-label']){const v=n.getAttribute(at);if(v){const w=tr(v);if(w!==v)n.setAttribute(at,w)}}
+  for(const c of n.childNodes)trNode(c);
+}
+if(LANG==='en'){document.documentElement.lang='en';trNode(document.body);document.title='Green Valley Plot Leads';
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trNode)}}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+document.querySelectorAll('.langBtn').forEach(b=>b.onclick=()=>{try{localStorage.setItem('gv_lang',LANG==='en'?'te':'en')}catch(e){}location.reload()});
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'/'+m+'/'+y};
+const fmtT=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+pad(m)+' '+ap};
+const money=n=>n?'₹'+Number(n).toLocaleString('en-IN'):'';
+const num=s=>Number(String(s||'').replace(/[^\d.]/g,''))||0;
+const digits=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===10)d='91'+d;return d};
+
+const STAGES=[['new','కొత్త లీడ్','#2f74c0'],['int','ఆసక్తి ఉంది','#1d8a4e'],['seen','సైట్ చూశారు','#7a4fc4'],['talk','ధర మాట్లాడుతున్నారు','#e07a00'],['later','తర్వాత చూద్దాం','#6b7a6e'],['no','ఆసక్తి లేదు','#c0392b']];
+const stg=k=>STAGES.find(x=>x[0]===k);
+const starTxt=n=>n?'★'.repeat(Math.min(n,10))+' '+n+'/10':'';
+let rating=0;
+let sortR=false,me=null,ownF='';
+const ownKind=l=>{const u=(window.GVusers||[]).find(x=>x.uid===l.owner);return u?(u.role==='admin'?'admin':u.kind||'freelancer'):''};
+let db=null,leads=[],ready=false,filter='all',stF='',editId=null,cur={},canWrite=true;
+
+const FILTERS=[
+ ['visit','ఈరోజు సైట్ విజిట్',l=>l.visitDate===today()],
+ ['follow','ఫాలో-అప్ ఈరోజు/పాతవి',l=>!l.booked&&l.followDate&&l.followDate<=today()],
+ ['booked','బుకింగ్ అయినవి',l=>!!l.booked],
+ ['all','మొత్తం లీడ్స్',()=>true]
+];
+
+const msg=t=>{const m=$('#msg');m.hidden=!t;m.textContent=t||''};
+
+function renderStats(){
+  $('#stats').innerHTML=FILTERS.map(([k,t,fn])=>{
+    const n=leads.filter(fn).length;
+    return `<button class="stat${filter===k?' on':''}${k==='follow'&&n?' red':''}" data-f="${k}"><b>${ready?n:'–'}</b><span>${t}</span></button>`
+  }).join('');
+}
+function renderChips(){
+  $('#chips').innerHTML=[['','అన్నీ స్థితులు'],...STAGES].map(([k,t])=>`<button class="chip${stF===k?' on':''}" data-s="${k}">${t}</button>`).join('')+`<button class="chip${sortR?' on':''}" id="sortR">★ రేటింగ్ ప్రకారం</button>`;
+}
+function sortKey(l){
+  const t=today();
+  if(l.visitDate===t)return '0'+(l.visitTime||'');
+  if(!l.booked&&l.followDate&&l.followDate<=t)return '1'+l.followDate;
+  const n=[l.visitDate,l.followDate].filter(d=>d&&d>t).sort()[0];
+  return n?'2'+n:'3'+(9e15-(l.created||0));
+}
+function renderList(){
+  const q=$('#q').value.trim().toLowerCase();
+  const fn=FILTERS.find(f=>f[0]===filter)[2];
+  const t=today();
+  const rows=leads.filter(fn).filter(l=>!stF||l.status===stF).filter(l=>!ownF||(ownF.startsWith('k:')?ownKind(l)===ownF.slice(2):l.owner===ownF))
+    .filter(l=>!q||[l.name,l.phone,l.village,l.job,l.plotNo].join(' ').toLowerCase().includes(q))
+    .sort((a,b)=>sortR?(b.rating||0)-(a.rating||0):(sortKey(a)<sortKey(b)?-1:sortKey(a)>sortKey(b)?1:(b.rating||0)-(a.rating||0)));
+  if(!ready){$('#list').innerHTML='<div class="empty">లీడ్స్ లోడ్ అవుతున్నాయి…</div>';return}
+  if(!rows.length){$('#list').innerHTML=`<div class="empty">${leads.length?'ఈ ఫిల్టర్‌లో లీడ్స్ లేవు.':'ఇంకా లీడ్స్ లేవు. పైన “+ కొత్త లీడ్” నొక్కి మొదటి లీడ్ జోడించండి.'}</div>`;return}
+  $('#list').innerHTML=rows.map(l=>{
+    const tags=[];
+    if(l.visitDate)tags.push(`<span class="tag${l.visitDate===t?' today':''}">సైట్ విజిట్: ${l.visitDate===t?'ఈరోజు':esc(fmtD(l.visitDate))} ${esc(fmtT(l.visitTime))}</span>`);
+    if(l.followDate&&!l.booked)tags.push(`<span class="tag${l.followDate<t?' due':l.followDate===t?' today':''}">ఫాలో-అప్: ${l.followDate===t?'ఈరోజు':esc(fmtD(l.followDate))}${l.followDate<t?' (పాతది)':''}</span>`);
+    if(l.booked)tags.push(`<span class="tag bk">బుక్ అయింది${l.plotNo?' · ప్లాట్ '+esc(l.plotNo):''}</span>`);
+    if(me&&me.role==='admin'&&l.ownerName)tags.push(`<span class="tag">👤 ${esc(l.ownerName)}${ownKind(l)==='employee'?' (ఉద్యోగి)':ownKind(l)==='freelancer'?' (ఫ్రీలాన్సర్)':''}</span>`);
+    if(l.rating)tags.push(`<span class="tag stars">${esc(starTxt(l.rating))}</span>`);
+    if(l.calls)tags.push(`<span class="tag">📞 ${esc(l.calls)} కాల్స్</span>`);
+    return `<button class="lead" data-id="${esc(l.id)}">
+      <div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.phone)}${l.village?' · '+esc(l.village):''}${l.job?' · '+esc(l.job):''}</div></div>
+      ${l.status?`<span class="st" style="--sc:${stg(l.status)?.[2]||'#6b7a6e'}">${esc(stg(l.status)?.[1]||l.status)}</span>`:'<span></span>'}
+      <div class="when">${tags.join('')}</div></button>`
+  }).join('');
+}
+function render(){renderStats();renderChips();renderList();agRender();
+  $('#sub').textContent=ready?`${$('#sub').dataset.who?$('#sub').dataset.who+' · ':''}మొత్తం ${leads.length} లీడ్స్ · ఈరోజు ${fmtD(today())}`:'లోడ్ అవుతోంది…'}
+
+/* ---------- dialog ---------- */
+const F=$('#f');
+const FIELDS=['name','phone','village','job','finance','visitDate','visitTime','followDate','plotNo','size','amount','advance','agreeDate','regDate','notes'];
+let status='';
+function setSeg(){$('#seg').innerHTML=STAGES.map(([k,t,c])=>`<button type="button" data-k="${k}" style="--sc:${c}" class="${status===k?'on':''}">${t}</button>`).join('')}
+function setRate(){$('#rate').innerHTML=Array.from({length:10},(_,i)=>`<button type="button" data-r="${i+1}" class="${i<rating?'on':''}" aria-label="${i+1} స్టార్స్">★</button>`).join('')+`<span>${rating?rating+'/10':'—'}</span>`}
+function showBk(){$('#bk').hidden=!$('#booked').checked;const a=num(F.amount.value),v=num(F.advance.value);
+  $('#bal').textContent=a?`బాకీ: ${money(Math.max(a-v,0))||'₹0'}`:''}
+function waText(kind,l){
+  const n=l.name||'',d=fmtD(l.visitDate),tm=fmtT(l.visitTime);
+  const when=(d?d:'')+(tm?' '+tm:'');
+  if(LANG==='en'){
+    if(kind==='visit')return `Hello ${n} 🙏\nThis is Green Valley Plots. Your site visit is confirmed for ${when||'soon'}. We look forward to seeing you. Let us know on this number if anything changes.`;
+    if(kind==='res')return `Hello ${n} 🙏\nYour Green Valley site visit has been moved to ${when||'a new time'}. Does this time suit you? Please let us know.`;
+    return `Hello ${n} 🙏\nWhat do you think about the Green Valley plots? Ask us any questions, or tell us if you'd like to see the site again. Thank you.`;
+  }
+  if(kind==='visit')return `నమస్తే ${n} గారు 🙏\nGreen Valley ప్లాట్స్ నుండి. మీ సైట్ విజిట్ ${when||'త్వరలో'} కి ఖరారు అయింది. మీ కోసం ఎదురుచూస్తున్నాం. ఏదైనా మార్పు ఉంటే ఈ నంబర్‌కు తెలియజేయండి.`;
+  if(kind==='res')return `నమస్తే ${n} గారు 🙏\nమీ Green Valley సైట్ విజిట్‌ను ${when||'కొత్త సమయానికి'} కి మార్చాము. ఈ సమయం మీకు అనుకూలమేనా? దయచేసి తెలియజేయండి.`;
+  return `నమస్తే ${n} గారు 🙏\nGreen Valley ప్లాట్స్ గురించి మీ ఆలోచన ఏమిటి? ఏమైనా సందేహాలు ఉంటే అడగండి, లేదా మళ్లీ సైట్ చూడాలనుకుంటే చెప్పండి. ధన్యవాదాలు.`;
+}
+function renderQuick(){
+  const l=leads.find(x=>x.id===editId);
+  if(!l){$('#quick').hidden=true;return}
+  $('#quick').hidden=false;
+  const p=digits(l.phone);
+  const wa=k=>`https://wa.me/${p}?text=${encodeURIComponent(waText(k,l))}`;
+  $('#quickActs').innerHTML=`
+    <a class="btn call" id="callBtn" href="tel:+${p}">📞 కాల్ చేయి</a>
+    <a class="btn wa" target="_blank" rel="noopener" href="${esc(wa('visit'))}">WhatsApp: సైట్ విజిట్</a>
+    <a class="btn wa" target="_blank" rel="noopener" href="${esc(wa('res'))}">WhatsApp: రీషెడ్యూల్</a>
+    <a class="btn wa" target="_blank" rel="noopener" href="${esc(wa('follow'))}">WhatsApp: ఫాలో-అప్</a>`+(window.GV_FB?`<button type="button" class="btn wa" id="mediaSend">📢 అప్‌డేట్స్/ఆఫర్స్ పంపు</button>`:'');
+  const last=l.lastCall?new Date(l.lastCall):null;
+  $('#callInfo').textContent=`ఫోన్: ${l.phone} · కాల్స్: ${l.calls||0}`+(last?` · చివరి కాల్: ${last.toLocaleDateString('en-IN')} ${last.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}`:'');
+}
+function open(id){
+  editId=id||null;cur=id?{...leads.find(l=>l.id===id)}:{};
+  FIELDS.forEach(k=>F[k].value=cur[k]??'');
+  status=cur.status||(id?'':'new');setSeg();rating=cur.rating||0;setRate();
+  $('#booked').checked=!!cur.booked;showBk();
+  $('#dt').textContent=id?cur.name:'కొత్త లీడ్';
+  $('#delBtn').hidden=!id||(me&&me.role!=='admin');$('#cf').classList.remove('show');$('#err').textContent='';
+  renderQuick();
+  $("#dlg").showModal();$("#dlg").scrollTop=0;
+  if(!id)F.name.focus();
+}
+async function save(e){
+  e.preventDefault();
+  const d={};FIELDS.forEach(k=>d[k]=F[k].value.trim());
+  d.status=status;d.rating=rating;d.booked=$('#booked').checked;
+  if(!d.name||!d.phone){$('#err').textContent='పేరు, ఫోన్ తప్పనిసరి.';return}
+  if(digits(d.phone).length<10){$('#err').textContent='ఫోన్ నంబర్ సరిగా లేదు.';return}
+  if(!db){$('#err').textContent='సేవ్ చేయడం కుదరటం లేదు (సైన్ ఇన్ అయ్యారా?).';return}
+  $('#save').disabled=true;
+  try{
+    if(editId){await db.doc('leads/'+editId).update({...d,updated:Date.now()})}
+    else{const ref=db.collection('leads').doc();await ref.set({...d,calls:0,created:Date.now(),updated:Date.now(),...(me?{owner:me.uid,ownerName:me.name}:{})})}
+    $('#dlg').close();
+  }catch(er){
+    $('#err').textContent=er&&er.code==='quota_exceeded'?'స్టోరేజ్ నిండిపోయింది. పాత లీడ్స్ తొలగించండి.':'సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.';
+    if(er&&er.code==='invalid_argument'&&!editId)canWrite=false;
+  }finally{$('#save').disabled=false}
+}
+async function countCall(){
+  const l=leads.find(x=>x.id===editId);if(!l||!db)return;
+  try{await db.doc('leads/'+l.id).update({calls:(l.calls||0)+1,lastCall:Date.now()})}catch(e){}
+}
+
+/* ---------- events ---------- */
+$('#addBtn').onclick=()=>open();
+$('#close').onclick=()=>$('#dlg').close();
+$('#stats').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;render()}};
+$('#chips').onclick=e=>{if(e.target.closest('#sortR')){sortR=!sortR;render();return}const b=e.target.closest('[data-s]');if(b){stF=b.dataset.s;render()}};
+$('#q').oninput=renderList;
+$('#list').onclick=e=>{const b=e.target.closest('[data-id]');if(b)open(b.dataset.id)};
+$('#seg').onclick=e=>{const b=e.target.closest('[data-k]');if(b){status=status===b.dataset.k?'':b.dataset.k;setSeg()}};
+$('#rate').onclick=e=>{const b=e.target.closest('[data-r]');if(b){const n=+b.dataset.r;rating=rating===n?0:n;setRate()}};
+$('#booked').onchange=showBk;F.amount.oninput=showBk;F.advance.oninput=showBk;
+$('#quickActs').onclick=e=>{if(e.target.closest('#callBtn'))countCall()};
+F.onsubmit=save;
+$('#delBtn').onclick=()=>$('#cf').classList.add('show');
+$('#cfNo').onclick=()=>$('#cf').classList.remove('show');
+$('#cfYes').onclick=async()=>{try{await db.doc('leads/'+editId).delete();$('#dlg').close()}catch(e){$('#err').textContent='తొలగించలేకపోయాం.'}};
+
+render();
+
+/* ---------- phone-only storage (APK) ---------- */
+function localDb(){
+  const A=window.GVAndroid;let data={};
+  try{data=JSON.parse(A.load()||'{}')||{}}catch(e){data={}}
+  const subs=[];
+  const emit=()=>{const snap={docs:Object.keys(data).map(id=>({id,data:()=>data[id]})),metadata:{fromCache:false}};subs.forEach(f=>f(snap))};
+  const save=()=>{A.save(JSON.stringify(data));emit()};
+  const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const ref=id=>({set:async d=>{data[id]={...d};save()},update:async d=>{data[id]={...data[id],...d};save()},delete:async()=>{delete data[id];save()}});
+  window.GVimport=obj=>{data={...data,...obj};save()};
+  window.GVall=()=>data;
+  return{doc:p=>ref(p.split('/')[1]),collection:()=>({doc:id=>ref(id||rid()),onSnapshot:f=>{subs.push(f);setTimeout(emit,0);return()=>{}}})};
+}
+$('#expBtn').onclick=()=>window.GVAndroid.share(JSON.stringify(window.GVall()));
+$('#impBtn').onclick=()=>{$('#impBox').hidden=!$('#impBox').hidden};
+$('#impGo').onclick=()=>{try{const o=JSON.parse($('#impTxt').value);if(!o||typeof o!=='object')throw 0;window.GVimport(o);$('#impTxt').value='';$('#impBox').hidden=true;msg('బ్యాకప్ నుండి లీడ్స్ తిరిగి వచ్చాయి.')}catch(e){msg('బ్యాకప్ టెక్స్ట్ సరిగా లేదు.')}};
+
+/* ---------- Firebase (APK with admin + users) ---------- */
+const mail=(ph,k)=>digits(ph)+(k?'.'+k:'')+'@gvleads.app';
+async function fbDb(){
+  const cfg=window.GV_FB;firebase.initializeApp(cfg);
+  const auth=firebase.auth(),fs=firebase.firestore();
+  try{await fs.enablePersistence()}catch(e){}
+  await new Promise(r=>{const un=auth.onAuthStateChanged(()=>{un();r()})});
+  for(;;){
+    if(!auth.currentUser)await loginFlow(auth,fs);
+    const u=auth.currentUser;
+    const ps=await fs.doc('users/'+u.uid).get().catch(()=>null);
+    const pr=ps&&ps.exists?ps.data():null;
+    if(pr&&pr.active!==false){me={uid:u.uid,name:pr.name,role:pr.role,phone:pr.phone};break}
+    await auth.signOut();$('#lerr').textContent='ఈ యూజర్‌కు అనుమతి లేదు. అడ్మిన్‌ను అడగండి.';
+  }
+  $('#login').hidden=true;$('#outBtn').hidden=false;
+  $('#sub').dataset.who=me.name+(me.role==='admin'?' (అడ్మిన్)':'');
+  $('#outBtn').onclick=async()=>{await auth.signOut();location.reload()};
+  if(me.role==='admin'){setupAdmin(cfg,fs);setupExcel()}
+  setupMedia();
+  const col=fs.collection('leads');
+  return{doc:p=>fs.doc(p),collection:()=>({doc:id=>id?col.doc(id):col.doc(),
+    onSnapshot:(n,e)=>(me.role==='admin'?col:col.where('owner','==',me.uid)).onSnapshot(n,e)})};
+}
+function setupJoin(fs){
+  const J=$('#jf');
+  $('#jopen').onclick=()=>{$('#lf').hidden=true;J.hidden=false;$('#jerr').textContent=''};
+  $('#jback').onclick=()=>{J.hidden=true;$('#lf').hidden=false};
+  J.onsubmit=async e=>{
+    e.preventDefault();
+    const d={name:J.jname.value.trim().slice(0,80),phone:digits(J.jphone.value).slice(0,15),village:J.jvillage.value.trim().slice(0,80),msg:J.jmsg.value.trim().slice(0,500),created:Date.now()};
+    if(!d.name||d.phone.length<10){$('#jerr').textContent='పేరు, సరైన ఫోన్ నంబర్ పెట్టండి.';return}
+    $('#jgo').disabled=true;
+    try{await fs.collection('joinRequests').doc().set(d);J.innerHTML='<h2 style="margin:0">ధన్యవాదాలు 🙏</h2><div>మీ రిక్వెస్ట్ అడ్మిన్‌కు వెళ్లింది. త్వరలో మీకు ఫోన్ చేస్తారు.</div>'}
+    catch(er){$('#jerr').textContent='పంపలేకపోయాం. ఇంటర్నెట్ చూడండి.'}
+    finally{$('#jgo').disabled=false}
+  };
+}
+function loginFlow(auth,fs){
+  setupJoin(fs);
+  return new Promise(async res=>{
+    $('#login').hidden=false;
+    let setup=false;
+    $('#lnameL').hidden=true;$('#lnote').textContent='కనెక్ట్ అవుతోంది…';
+    try{const a=await Promise.race([fs.doc('meta/admin').get({source:'server'}),new Promise((_,j)=>setTimeout(j,10000))]);setup=!a.exists}catch(e){}
+    $('#lnameL').hidden=!setup;
+    $('#lt').textContent=setup?'అడ్మిన్ అకౌంట్ తయారు చేయండి':'లాగిన్';
+    $('#lnote').textContent=setup?'ఇది మొదటిసారి. మీ ఫోన్ నంబర్, పాస్‌వర్డ్ పెట్టండి. మీరే అడ్మిన్ అవుతారు.':'';
+    $('#lgo').textContent=setup?'అడ్మిన్ తయారు చేయి':'లాగిన్';
+    const L=$('#lf');
+    L.onsubmit=async e=>{
+      e.preventDefault();$('#lerr').textContent='';
+      const ph=L.lphone.value.trim(),pw=L.lpass.value,nm=L.lname.value.trim();
+      if(digits(ph).length<10||pw.length<6||(setup&&!nm)){$('#lerr').textContent='అన్ని వివరాలు సరిగా నింపండి (పాస్‌వర్డ్ కనీసం 6).';return}
+      $('#lgo').disabled=true;
+      try{
+        if(setup){
+          const c=await auth.createUserWithEmailAndPassword(mail(ph),pw);const uid=c.user.uid;
+          await fs.doc('meta/admin').set({uid});
+          await fs.doc('users/'+uid).set({name:nm,phone:digits(ph),role:'admin',active:true,email:mail(ph),created:Date.now()});
+          await fs.doc('logins/'+digits(ph)).set({email:mail(ph)});
+        }else{
+          let em=mail(ph);
+          try{const lg=await fs.doc('logins/'+digits(ph)).get();if(lg.exists&&lg.data().email)em=lg.data().email}catch(e){}
+          await auth.signInWithEmailAndPassword(em,pw);
+        }
+        res();
+      }catch(er){$('#lerr').textContent=setup?'అకౌంట్ తయారు కాలేదు: '+(er.code||''):'ఫోన్ లేదా పాస్‌వర్డ్ తప్పు.'}
+      finally{$('#lgo').disabled=false}
+    };
+  });
+}
+const genPass=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return 'GV'+String(a[0]%1000000).padStart(6,'0')};
+function sendCreds(nm,ph,pw){
+  const show=String(ph).replace(/^91(?=\d{10}$)/,'');
+  const t=LANG==='en'?`Hello ${nm} 🙏\nWelcome to the Green Valley team!\n\nApp login details:\nPhone: ${show}\nPassword: ${pw}\n\nOpen the app and log in with these details. Don't share your password.`:`నమస్తే ${nm} గారు 🙏\nGreen Valley టీమ్‌లోకి స్వాగతం!\n\nయాప్ లాగిన్ వివరాలు:\nఫోన్: ${show}\nపాస్‌వర్డ్: ${pw}\n\nయాప్ తెరిచి ఈ వివరాలతో లాగిన్ అవ్వండి. పాస్‌వర్డ్ ఎవరికీ చెప్పకండి.`;
+  if(window.GVAndroid&&window.GVAndroid.shareWa)window.GVAndroid.shareWa(ph,t,'[]');
+  else location.href='https://wa.me/'+digits(ph)+'?text='+encodeURIComponent(t);
+}
+function setupAdmin(cfg,fs){
+  $('#usersBtn').hidden=false;$('#ownF').hidden=false;
+  const sec=firebase.initializeApp(cfg,'sec'),sa=sec.auth();
+  let users=[],resetU=null;
+  fs.collection('users').onSnapshot(s=>{
+    users=s.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(a.role==='admin'?-1:0)-(b.role==='admin'?-1:0)||String(a.name).localeCompare(b.name));
+    window.GVusers=users;setTimeout(render,0);
+    $('#ownF').innerHTML='<option value="">అందరి లీడ్స్</option>'+[['k:employee','ఉద్యోగుల లీడ్స్'],['k:freelancer','ఫ్రీలాన్సర్ల లీడ్స్']].map(([k,t])=>`<option value="${k}"${ownF===k?' selected':''}>${t}</option>`).join('')+users.map(u=>`<option value="${esc(u.uid)}"${ownF===u.uid?' selected':''}>${esc(u.name)}</option>`).join('');
+    $('#ulist').innerHTML=users.map(u=>`<div class="lead" style="cursor:default"><div><div class="nm">${esc(u.name)}${u.role==='admin'?' (అడ్మిన్)':` <span class="tag${u.kind==='employee'?' bk':''}">${u.kind==='employee'?'ఉద్యోగి':'ఫ్రీలాన్సర్'}</span>`}</div><div class="meta">${esc(u.phone)} · ${leads.filter(l=>l.owner===u.uid).length} లీడ్స్ · ${leads.filter(l=>l.owner===u.uid&&l.booked).length} బుకింగ్స్</div></div><span></span>
+      ${u.role==='admin'?'':`<div class="when"><button class="btn line" data-kind="${esc(u.uid)}">${u.kind==='employee'?'ఫ్రీలాన్సర్‌గా మార్చు':'ఉద్యోగిగా మార్చు'}</button><button class="btn line" data-reset="${esc(u.uid)}">పాస్‌వర్డ్ మార్చు</button><button class="btn del" data-del="${esc(u.uid)}">తొలగించు</button></div>`}</div>`).join('');
+  });
+  let reqs=[];
+  fs.collection('joinRequests').orderBy('created','desc').onSnapshot(s=>{
+    reqs=s.docs.map(d=>({id:d.id,...d.data()}));
+    $('#usersBtn').textContent='👥 టీమ్'+(reqs.length?' ('+reqs.length+' కొత్త)':'');
+    $('#jreqs').innerHTML=reqs.length?`<fieldset><legend>చేరాలనుకుంటున్నవారు (${reqs.length})</legend>`+reqs.map(r=>`<div class="lead" style="cursor:default"><div><div class="nm">${esc(r.name)}</div><div class="meta">${esc(r.phone)}${r.village?' · '+esc(r.village):''} · ${esc(new Date(r.created).toLocaleDateString('en-IN'))}</div>${r.msg?`<div class="ud">${esc(r.msg)}</div>`:''}</div><span></span>
+      <div class="when"><a class="btn call" href="tel:+${esc(digits(r.phone))}">📞 కాల్</a><button class="btn" data-jok="${esc(r.id)}">✅ ఆమోదించి లాగిన్ పంపు</button><button class="btn del" data-jdel="${esc(r.id)}">తిరస్కరించు</button></div></div>`).join('')+'</fieldset>':'';
+  },()=>{});
+  $('#jreqs').onclick=async e=>{
+    const a=e.target.closest('[data-jok]'),d=e.target.closest('[data-jdel]');
+    if(a){
+      const r=reqs.find(x=>x.id===a.dataset.jok);if(!r)return;
+      if(users.some(u=>u.phone===digits(r.phone))){$('#uerr').textContent=r.name+' ఇప్పటికే యూజర్.';return}
+      a.disabled=true;a.textContent='తయారవుతోంది…';
+      const pw=genPass();
+      try{await addUser(r.name,digits(r.phone),pw,null,'freelancer');try{await fs.doc('joinRequests/'+r.id).delete()}catch(er){}sendCreds(r.name,digits(r.phone),pw)}
+      catch(er){a.disabled=false;a.textContent='✅ ఆమోదించి లాగిన్ పంపు';$('#uerr').textContent=er&&er.code==='auth/email-already-in-use'?'ఈ ఫోన్ ఇప్పటికే వాడబడింది.':'అకౌంట్ తయారు కాలేదు.'}
+    }
+    if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='సరే?';return}try{await fs.doc('joinRequests/'+d.dataset.jdel).delete()}catch(er){}}
+  };
+  async function addUser(nm,ph,pw,old,kind){
+    const em=mail(ph,old?Date.now().toString(36):'');
+    const c=await sa.createUserWithEmailAndPassword(em,pw);const uid=c.user.uid;await sa.signOut();
+    await fs.doc('users/'+uid).set({name:nm,phone:ph,role:'staff',kind:kind||(old&&old.kind)||'freelancer',active:true,email:em,created:Date.now()});
+    await fs.doc('logins/'+ph).set({email:em});
+    if(old){
+      for(const l of leads.filter(l=>l.owner===old.uid))await fs.doc('leads/'+l.id).update({owner:uid});
+      await fs.doc('users/'+old.uid).delete();
+    }
+  }
+  const F2=$('#uf');
+  const resetMode=u=>{resetU=u;$('#ufl').textContent=u?u.name+' కు కొత్త పాస్‌వర్డ్':'కొత్త యూజర్ యాడ్ చేయండి';F2.uname.value=u?u.name:'';F2.uphone.value=u?u.phone:'';F2.uname.disabled=F2.uphone.disabled=F2.ukind.disabled=!!u;F2.ukind.value=(u&&u.kind)||'freelancer';F2.upass.value='';$('#ugo').textContent=u?'పాస్‌వర్డ్ మార్చు':'యాడ్ చేయి';$('#ucancel').hidden=!u;$('#uerr').textContent=''};
+  $('#usersBtn').onclick=()=>{resetMode(null);$('#udlg').showModal()};
+  $('#uclose').onclick=()=>$('#udlg').close();
+  $('#ucancel').onclick=()=>resetMode(null);
+  $('#ugen').onclick=()=>{F2.upass.value=genPass()};
+  $('#ownF').onchange=e=>{ownF=e.target.value;render()};
+  $('#ulist').onclick=async e=>{
+    const kb=e.target.closest('[data-kind]');
+    if(kb){const u=users.find(x=>x.uid===kb.dataset.kind);try{await fs.doc('users/'+u.uid).update({kind:u.kind==='employee'?'freelancer':'employee'})}catch(er){$('#uerr').textContent='మార్చలేకపోయాం.'}return}
+    const r=e.target.closest('[data-reset]'),d=e.target.closest('[data-del]');
+    if(r){resetMode(users.find(u=>u.uid===r.dataset.reset));F2.upass.focus()}
+    if(d){
+      if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='ఖచ్చితంగా? మళ్లీ నొక్కండి';return}
+      const u=users.find(x=>x.uid===d.dataset.del);
+      try{await fs.doc('users/'+u.uid).delete();await fs.doc('logins/'+u.phone).delete()}catch(er){$('#uerr').textContent='తొలగించలేకపోయాం.'}
+    }
+  };
+  F2.onsubmit=async e=>{
+    e.preventDefault();$('#uerr').textContent='';
+    const nm=F2.uname.value.trim(),ph=digits(F2.uphone.value),pw=F2.upass.value;
+    if(!nm||ph.length<10||pw.length<6){$('#uerr').textContent='పేరు, సరైన ఫోన్, కనీసం 6 అక్షరాల పాస్‌వర్డ్ కావాలి.';return}
+    if(!resetU&&users.some(u=>u.phone===ph)){$('#uerr').textContent='ఈ ఫోన్‌తో యూజర్ ఇప్పటికే ఉన్నారు.';return}
+    $('#ugo').disabled=true;
+    try{
+      await addUser(nm,ph,pw,resetU,F2.ukind.value);
+      sendCreds(nm,ph,pw);
+      $('#uerr').textContent=resetU?'పాస్‌వర్డ్ మార్చాం, WhatsApp లో పంపండి.':nm+' యాడ్ అయ్యారు, WhatsApp లో లాగిన్ వివరాలు పంపండి.';
+      resetMode(null);
+    }catch(er){$('#uerr').textContent=er&&er.code==='auth/email-already-in-use'?'ఈ ఫోన్ ఇప్పటికే వాడబడింది.':'యూజర్ యాడ్ కాలేదు: '+((er&&er.code)||'')}
+    finally{$('#ugo').disabled=false}
+  };
+}
+
+/* ---------- media gallery + Excel (APK with Firebase) ---------- */
+let media=[],mediaSub=null,pickFor=null,picked=new Set(),mcatF='';
+const CATS=[['work','🏗 పనుల అప్‌డేట్'],['project','🏘 కొత్త ప్రాజెక్ట్స్'],['offer','🎁 ఆఫర్స్'],['gallery','📷 ఫోటోలు/వీడియోలు']];
+const catN=k=>(CATS.find(c=>c[0]===k)||CATS[3])[1];
+function shrink(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};im.onerror=rej;im.src=u})}
+function renderMedia(){
+  const adm=me&&me.role==='admin';
+  $('#mcats').innerHTML=[['','అన్నీ'],...CATS].map(([k,t])=>`<button class="chip${mcatF===k?' on':''}" data-c="${k}">${t}</button>`).join('');
+  const list=media.filter(m=>!mcatF||(m.cat||'gallery')===mcatF);
+  $('#mgrid').innerHTML=list.length?list.map(m=>`<div class="mi${picked.has(m.id)?' sel':''}" data-m="${esc(m.id)}">
+    ${m.type==='text'?'<div class="vid" style="font-size:15px;padding:10px;text-align:start;place-items:start;overflow:hidden">'+esc((m.text||'').slice(0,160))+'</div>':m.type==='video'?'<div class="vid">▶</div>':`<img alt="" src="${/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.thumb||'')?m.thumb:''}">`}
+    <div class="cap"><b>${esc(m.title||'')}</b><br><span class="bal">${esc(catN(m.cat))}</span>${m.type==='video'?'<br><span class="bal">'+esc(m.url)+'</span>':''}</div>
+    ${pickFor&&picked.has(m.id)?'<span class="tick">✓</span>':''}
+    ${adm&&!pickFor?`<button class="rm" data-rm="${esc(m.id)}" aria-label="తొలగించు">🗑</button>`:''}</div>`).join(''):'<div class="empty">ఇంకా అప్‌డేట్స్ లేవు.</div>';
+  $('#mcount').textContent=picked.size?picked.size+' ఎంచుకున్నారు':'పంపాల్సినవి నొక్కి ఎంచుకోండి';
+}
+function openMedia(lead){
+  pickFor=lead||null;picked=new Set();$('#merr').textContent='';
+  $('#mt').textContent=lead?lead.name+' కు పంపండి':'అప్‌డేట్స్';
+  $('#mcat').innerHTML=CATS.map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
+  $('#madmin').hidden=!!lead||!(me&&me.role==='admin');$('#msend').hidden=!lead;
+  if(!mediaSub)mediaSub=firebase.firestore().collection('media').orderBy('created','desc').onSnapshot(s=>{media=s.docs.map(d=>({id:d.id,...d.data()}));renderMedia()},()=>{$('#merr').textContent='ఫోటోలు లోడ్ కాలేదు.'});
+  renderMedia();$('#mdlg').showModal();
+}
+function setupMedia(){
+  const fs=firebase.firestore();
+  $('#mediaBtn').hidden=false;
+  $('#mediaBtn').onclick=()=>openMedia();
+  $('#mclose').onclick=()=>$('#mdlg').close();
+  $('#mfile').onchange=async e=>{
+    const files=[...e.target.files];e.target.value='';
+    for(const [i,f] of files.entries()){
+      $('#merr').textContent=`అప్‌లోడ్ అవుతోంది ${i+1}/${files.length}…`;
+      try{const full=await shrink(f,1600,0.75),thumb=await shrink(f,320,0.6);
+        const ref=fs.collection('media').doc();
+        await fs.doc('mediaFull/'+ref.id).set({data:full});
+        await ref.set({type:'photo',cat:$('#mcat').value,title:$('#vtitle').value.trim()||f.name.replace(/\.[^.]+$/,''),text:$('#vtext').value.trim(),thumb,created:Date.now()});
+      }catch(er){$('#merr').textContent='ఫోటో సేవ్ కాలేదు (చాలా పెద్దది కావచ్చు).';return}
+    }
+    $('#merr').textContent='';
+  };
+  $('#vadd').onclick=async()=>{
+    const t=$('#vtitle').value.trim(),u=$('#vurl').value.trim(),x=$('#vtext').value.trim();
+    if(u&&!/^https:\/\//.test(u)){$('#merr').textContent='https:// తో మొదలయ్యే లింక్ పెట్టండి.';return}
+    if(!u&&!x){$('#merr').textContent='మెసేజ్ లేదా వీడియో లింక్ పెట్టండి.';return}
+    try{await fs.collection('media').add({type:u?'video':'text',cat:$('#mcat').value,title:t||(u?'వీడియో':'అప్‌డేట్'),text:x,url:u,created:Date.now()})}catch(er){$('#merr').textContent='పోస్ట్ కాలేదు.';return}
+    $('#vtitle').value='';$('#vurl').value='';$('#vtext').value='';$('#merr').textContent='';
+  };
+  $('#mcats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){mcatF=b.dataset.c;renderMedia()}};
+  $('#mgrid').onclick=async e=>{
+    const rm=e.target.closest('[data-rm]');
+    if(rm){if(rm.dataset.sure!=='1'){rm.dataset.sure='1';rm.textContent='సరే?';return}
+      const id=rm.dataset.rm;try{await fs.doc('media/'+id).delete();await fs.doc('mediaFull/'+id).delete()}catch(er){$('#merr').textContent='తొలగించలేకపోయాం.'}return}
+    const it=e.target.closest('[data-m]');
+    if(it&&pickFor){const id=it.dataset.m;picked.has(id)?picked.delete(id):picked.add(id);renderMedia()}
+    else if(it){const m=media.find(x=>x.id===it.dataset.m);if(m&&m.type==='video'&&/^https:\/\//.test(m.url))location.href=m.url}
+  };
+  $('#mgo').onclick=async()=>{
+    if(!picked.size){$('#merr').textContent='కనీసం ఒకటి ఎంచుకోండి.';return}
+    $('#mgo').disabled=true;$('#merr').textContent='సిద్ధం చేస్తోంది…';
+    try{
+      const sel=media.filter(m=>picked.has(m.id));const imgs=[];
+      for(const m of sel.filter(m=>m.type==='photo')){const d=await fs.doc('mediaFull/'+m.id).get();if(d.exists)imgs.push(['gv_'+m.id+'.jpg',String(d.data().data).split(',')[1]])}
+      const parts=sel.filter(m=>m.type!=='photo'||m.text).map(m=>'*'+m.title+'*'+(m.text?'\n'+m.text:'')+(m.url?'\n▶ '+m.url:''));
+      const text=(LANG==='en'?`Hello ${pickFor.name} 🙏\nLatest news from Green Valley:`:`నమస్తే ${pickFor.name} గారు 🙏\nGreen Valley నుండి తాజా సమాచారం:`)+(parts.length?'\n\n'+parts.join('\n\n'):'');
+      const r=window.GVAndroid.shareWa(digits(pickFor.phone),text,JSON.stringify(imgs));
+      $('#merr').textContent=r==='ok'?'':'WhatsApp తెరవలేకపోయాం.';
+      if(r==='ok')$('#mdlg').close();
+    }catch(er){$('#merr').textContent='పంపలేకపోయాం.'}
+    finally{$('#mgo').disabled=false}
+  };
+  $('#quickActs').addEventListener('click',e=>{if(e.target.closest('#mediaSend')){const l=leads.find(x=>x.id===editId);if(l)openMedia(l)}});
+}
+function setupExcel(){
+  if(!window.XLSX)return;
+  $('#xlsBtn').hidden=false;
+  $('#xlsBtn').onclick=()=>{
+    const rows=leads.slice().sort((a,b)=>(a.created||0)-(b.created||0)).map(l=>({
+      'పేరు':l.name,'ఫోన్':l.phone,'గ్రామం':l.village,'వృత్తి':l.job,'ఆర్థిక స్థితి':l.finance,
+      'స్థితి':stg(l.status)?.[1]||l.status||'','రేటింగ్':l.rating||'','సైట్ విజిట్':fmtD(l.visitDate)+' '+fmtT(l.visitTime),
+      'ఫాలో-అప్':fmtD(l.followDate),'బుకింగ్':l.booked?'అవును':'','ప్లాట్ నం.':l.plotNo,'సైజు':l.size,
+      'బుకింగ్ మొత్తం':num(l.amount)||'','అడ్వాన్స్':num(l.advance)||'','బాకీ':l.booked?Math.max(num(l.amount)-num(l.advance),0):'',
+      'అగ్రిమెంట్':fmtD(l.agreeDate),'రిజిస్ట్రేషన్':fmtD(l.regDate),'కాల్స్':l.calls||0,'స్టాఫ్':l.ownerName||'','రకం':{employee:'ఉద్యోగి',freelancer:'ఫ్రీలాన్సర్',admin:'అడ్మిన్'}[ownKind(l)]||'','నోట్స్':l.notes,
+      'యాడ్ చేసిన తేదీ':l.created?new Date(l.created).toLocaleDateString('en-IN'):''}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(LANG==='en'?rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[tr(k),v==='అవును'?'Yes':['స్థితి','రకం'].includes(k)?tr(String(v)):v]))):rows),'Leads');
+    const b64=XLSX.write(wb,{bookType:'xlsx',type:'base64'});
+    const r=window.GVAndroid.saveFile('GreenValley-Leads-'+today()+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',b64);
+    msg(r==='ok'?'Excel ఫైల్ Downloads/GreenValley లో సేవ్ అయింది.':'Excel సేవ్ కాలేదు.');
+  };
+}
+
+/* ---------- AI agents: enquiry, follow-up, tele-caller ---------- */
+var AG={on:false,tab:'enq',chat:[],lead:{},call:null,drafts:{},busy:{},sample:null,sTried:false,tts:null,dict:null,micFor:null,eqBusy:false,tcBusy:false};
+const AG_OFFICE='8978981720';
+const AG_CAD=[1,3,7,15,30];
+const AG_KB=`GREEN VALLEY – facts (use only these):
+- Open plots and farming plots at Golet village, Rebbena Mandal, Komaram Bheem Asifabad district (near Kagaznagar / Mancherial).
+- Developer: Sree Venkateshwara Developers with Omkara Groups.
+- Clear title and spot registration.
+- Do NOT say the layout is DTCP approved or RERA approved. If asked about DTCP, RERA or any approvals, do not confirm or deny; politely ask them to call ${AG_OFFICE} for the documents.
+- Price: Rs 4,000 per square yard, same everywhere in the venture. Standard plot 180 sq yards = Rs 7,20,000.
+- Development: 40 ft BT road plus BT/CC roads, underground drainage, school, function hall; new houses already being built.
+- Offers now: Rs 25,000 spot discount if booked within 15 days. Sankranti bumper offer: free registration for those who pay 50% of the amount within 10 days.
+- Site visits: any day, at whatever time suits the customer.
+Office contact number: ${AG_OFFICE}`;
+const agD10=p=>String(p||'').replace(/\D/g,'').slice(-10);
+const agFmt=x=>x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate());
+const agPlus=n=>{const d=new Date();d.setDate(d.getDate()+n);return agFmt(d)};
+const agBefore=v=>{const[y,m,d]=v.split('-').map(Number);const s=agFmt(new Date(y,m-1,d-1));return s<today()?today():s};
+const agOk=v=>/^\d{4}-\d\d-\d\d$/.test(v||'');
+const agDue=l=>!l.booked&&l.status!=='no'&&l.followDate&&l.followDate<=today();
+const agOpen=l=>!l.booked&&l.status!=='no';
+async function agAsk(p){
+  if(!AG.sample)throw{message:'AI అందుబాటులో లేదు.'};
+  const r=await AG.sample(p,{modelTier:'default',cache:false});
+  const m=(r.text||'').match(/\{[\s\S]*\}/);
+  if(!m)throw{message:'జవాబు సరిగా రాలేదు. మళ్లీ ప్రయత్నించండి.'};
+  return JSON.parse(m[0]);
+}
+const agErr=e=>e&&e.code==='rate_limited'?'చాలా రిక్వెస్ట్‌లు వచ్చాయి. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి.':e&&e.code==='not_granted'?'ఈ పేజీకి AI అనుమతి ఆఫ్ చేశారు.':(e&&e.message)||'ఏదో సమస్య. మళ్లీ ప్రయత్నించండి.';
+function agBubbles(el,list,names){
+  el.innerHTML=list.map(m=>`<div class="ab ${m.r}">${m.r==='s'?'':'<b class="aw">'+names[m.r]+'</b>'}${esc(m.t)}</div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function agLeadInfo(l){return `Name ${l.name}; village ${l.village||'unknown'}; occupation ${l.job||'unknown'}; status ${stg(l.status)?.[1]||l.status||'new'}; rating ${l.rating||'-'}/10; site visit ${l.visitDate||'not booked'}; follow-ups sent ${l.fuStep||0}; notes: ${String(l.notes||'none').slice(-600)}`}
+
+/* templates when AI is not available */
+function agTpl(l){
+  const n=l.name||'';
+  if(l.visitDate&&l.visitDate>=today())return `నమస్తే ${n} గారు 🙏\nGreen Valley నుండి. మీ సైట్ విజిట్ ${fmtD(l.visitDate)}${l.visitTime?' '+fmtT(l.visitTime):''} కి ఖరారు. ఏదైనా మార్పు ఉంటే ${AG_OFFICE} కు తెలియజేయండి. మీ కోసం ఎదురుచూస్తున్నాం.`;
+  const T=[
+`నమస్తే ${n} గారు 🙏\nGreen Valley ప్లాట్స్ (Golet, రెబ్బెన మండలం) నుండి. గజం ₹4,000 మాత్రమే, 180 గజాల ప్లాట్ ₹7,20,000. క్లియర్ టైటిల్, స్పాట్ రిజిస్ట్రేషన్. సైట్ చూడటానికి మీకు ఏ రోజు అనుకూలం?`,
+`నమస్తే ${n} గారు 🙏\nGreen Valley లో 40 అడుగుల BT రోడ్, అండర్‌గ్రౌండ్ డ్రైనేజ్, స్కూల్, ఫంక్షన్ హాల్ ఉన్నాయి. కొత్త ఇళ్ల నిర్మాణం కూడా జరుగుతోంది. ఒకసారి వచ్చి చూడండి – ఏ రోజు వస్తారు?`,
+`నమస్తే ${n} గారు 🙏\nGreen Valley స్పెషల్ ఆఫర్: 15 రోజుల్లో బుక్ చేస్తే ₹25,000 తగ్గింపు. మీకు సైట్ విజిట్ ఏర్పాటు చేయమంటారా?`,
+`నమస్తే ${n} గారు 🙏\nసంక్రాంతి బంపర్ ఆఫర్: 10 రోజుల్లో 50% చెల్లిస్తే రిజిస్ట్రేషన్ ఉచితం. వివరాలకు ${AG_OFFICE} కు కాల్ చేయండి.`,
+`నమస్తే ${n} గారు 🙏\nGreen Valley ప్లాట్స్ గురించి మీ ఆలోచన ఏమిటి? ఏమైనా సందేహాలు ఉంటే అడగండి. ధన్యవాదాలు.`];
+  return T[Math.min(l.fuStep||0,T.length-1)];
+}
+
+/* ----- render ----- */
+function agRender(){
+  if(!AG||!AG.on)return;
+  document.querySelectorAll('#atabs [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===AG.tab));
+  ['enq','fu','tc'].forEach(t=>{$('#a-'+t).hidden=AG.tab!==t});
+  const noAI=!AG.sample;
+  $('#anote').hidden=!noAI;
+  const apk=!!(window.GVAndroid&&window.GVAndroid.setKey);
+  $('#akey').hidden=!(noAI&&AG.sTried&&apk);
+  $('#anote').textContent=AG.sTried&&apk?'AI కోసం ఉచిత Gemini key ఇక్కడ ఒకసారి పెట్టండి (aistudio.google.com/apikey). Key లేకపోయినా ఫాలో-అప్ ఏజెంట్ రెడీ తెలుగు మెసేజ్‌లతో పని చేస్తుంది.':AG.sTried?'విచారణ, టెలీ కాలర్ ఏజెంట్లు Claude యాప్ / claude.ai లో తెరిచినప్పుడు పని చేస్తాయి. ఫోన్ యాప్ (APK) లో AI కోసం API కనెక్షన్ కావాలి. ఫాలో-అప్ ఏజెంట్ రెడీ తెలుగు మెసేజ్‌లతో ఇక్కడ కూడా పని చేస్తుంది.':'AI కనెక్ట్ అవుతోంది…';
+  $('#aeqIn').disabled=$('#aeqGo').disabled=noAI||AG.eqBusy;
+  agBubbles($('#aeqChat'),AG.chat.length?AG.chat:[{r:'s',t:'కస్టమర్ అడిగిన ప్రశ్న టైప్ చేయండి లేదా వారి WhatsApp మెసేజ్ పేస్ట్ చేయండి.'}],{c:'కస్టమర్',a:'విచారణ ఏజెంట్'});
+  agLead();
+  if(!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#afuList')))agFu();
+  agTc();
+  const due=leads.filter(agDue).length;
+  $('#agentBtn').textContent='🤖 AI ఏజెంట్లు'+(due?' ('+due+')':'');
+}
+function agLead(){
+  const L=AG.lead,has=L.name||L.phone||L.village||L.interest;
+  $('#aeqSave').disabled=!(L.name&&agD10(L.phone).length===10);
+  if(!has){$('#aeqLead').textContent='కస్టమర్ పేరు, ఫోన్, గ్రామం చెప్పగానే ఇక్కడ కనిపిస్తాయి.';return}
+  const rows=[['పేరు',L.name],['ఫోన్',L.phone],['గ్రామం',L.village],['వృత్తి',L.profession],['ఆసక్తి',{hot:'ఎక్కువ (Hot)',warm:'మధ్యస్థం (Warm)',cold:'తక్కువ (Cold)'}[L.interest]||''],['సైట్ విజిట్',agOk(L.visit_date)?fmtD(L.visit_date):''],['నోట్స్',L.notes]];
+  $('#aeqLead').innerHTML=rows.map(([k,v])=>`<div><b>${k}:</b> ${esc(v||'—')}</div>`).join('');
+}
+function agFu(){
+  const L=leads.filter(agDue).sort((a,b)=>a.followDate<b.followDate?-1:a.followDate>b.followDate?1:(b.rating||0)-(a.rating||0));
+  $('#afuList').innerHTML=L.length?L.map(l=>{
+    const dr=AG.drafts[l.id]||'',st=l.fuStep||0,busy=AG.busy[l.id];
+    return `<div class="lead afu" data-fid="${esc(l.id)}">
+    <div><div class="nm">${esc(l.name)}</div><div class="meta">${esc(l.phone)}${l.village?' · '+esc(l.village):''} · ${l.followDate===today()?'ఈరోజు':esc(fmtD(l.followDate))+' (పాతది)'}${l.status?' · '+esc(stg(l.status)?.[1]||''):''}</div></div>
+    <div class="when">${AG_CAD.map((d,i)=>`<span class="tag${i<st?' bk':''}">రోజు ${d}</span>`).join('')}</div>
+    <div class="acts"><button type="button" class="btn ghost" data-fa="write"${busy?' disabled':''}>${busy?'రాస్తోంది…':dr?'✍ మళ్లీ రాయి':'✍ మెసేజ్ రాయి'}</button></div>
+    ${dr?`<textarea data-fa="draft" rows="6" aria-label="మెసేజ్">${esc(dr)}</textarea>
+    <div class="acts"><a class="btn wa" target="_blank" rel="noopener" data-fa="wa" href="https://wa.me/${esc(digits(l.phone))}?text=${encodeURIComponent(dr)}">WhatsApp లో తెరువు</a><button type="button" class="btn" data-fa="sent">✔ పంపాను – తర్వాతి తేదీ</button></div>`:''}
+    <span class="err" data-fa="err"></span></div>`}).join(''):'<div class="empty">ఈరోజు ఫాలో-అప్‌లు అన్నీ పూర్తయ్యాయి ✔</div>';
+}
+function agTc(){
+  const sel=$('#atcLead');
+  if(document.activeElement!==sel){
+    const cur=sel.value||(AG.call&&AG.call.id)||'';
+    const L=leads.filter(agOpen).sort((a,b)=>(agDue(b)?1:0)-(agDue(a)?1:0)||(b.rating||0)-(a.rating||0));
+    sel.innerHTML='<option value="">— లీడ్ ఎంచుకోండి —</option>'+L.map(l=>`<option value="${esc(l.id)}">${esc(l.name)}${l.village?' – '+esc(l.village):''}${agDue(l)?' · ఈరోజు':''}</option>`).join('');
+    if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+  }
+  const c=AG.call,on=!!c&&!c.done,noAI=!AG.sample;
+  agBubbles($('#atcChat'),c?c.turns:[{r:'s',t:'లీడ్ ఎంచుకుని “కాల్ మొదలు” నొక్కండి. మీరు కస్టమర్‌లా జవాబు ఇవ్వండి.'}],{c:'కస్టమర్',a:'టెలీ కాలర్'});
+  $('#atcIn').disabled=$('#atcGo').disabled=!on||AG.tcBusy;
+  $('#atcEnd').disabled=!on||AG.tcBusy;
+  $('#atcStart').disabled=on||noAI||AG.tcBusy;
+  document.querySelectorAll('.amic').forEach(b=>{b.hidden=!AG.dict;b.disabled=b.dataset.for==='atcIn'?!on:noAI});
+}
+
+/* ----- enquiry agent ----- */
+async function agEnq(){
+  const t=$('#aeqIn').value.trim();if(!t||AG.eqBusy)return;
+  AG.chat.push({r:'c',t});$('#aeqIn').value='';AG.eqBusy=true;AG.chat.push({r:'s',t:'ఏజెంట్ రాస్తోంది…'});agRender();
+  const p=`${AG_KB}
+
+You are the ENQUIRY AGENT for Green Valley plots. You reply to customers who ask about the plots (on WhatsApp or in person).
+Rules:
+- Reply in the customer's language (Telugu script for Telugu, English for English). Warm and respectful, 2-4 short sentences, like a good sales executive.
+- Use only the facts above. Never invent plot numbers, loans, legal claims or approvals. If unsure, ask them to call ${AG_OFFICE}.
+- Move toward a site visit: ask for name, village, phone and a convenient day if not given yet.
+- Also extract the lead details from the WHOLE conversation.
+Today: ${today()}.
+
+Conversation:
+${AG.chat.filter(m=>m.r!=='s').map(m=>(m.r==='c'?'Customer: ':'Agent: ')+m.t).join('\n')}
+
+Return ONLY JSON: {"reply":"...","lead":{"name":"","phone":"10 digits or ''","village":"","profession":"","interest":"hot|warm|cold|''","visit_date":"YYYY-MM-DD or ''","notes":"one short line in Telugu"}}`;
+  try{
+    const v=await agAsk(p);AG.chat.pop();AG.chat.push({r:'a',t:String(v.reply||'')});
+    const L=v.lead||{};for(const k of Object.keys(L))if(L[k])AG.lead[k]=String(L[k]);
+  }catch(e){AG.chat.pop();AG.chat.push({r:'s',t:agErr(e)})}
+  AG.eqBusy=false;agRender();
+}
+async function agEnqSave(){
+  const L=AG.lead,ph=agD10(L.phone);$('#aeqErr').textContent='';
+  if(!L.name||ph.length<10){$('#aeqErr').textContent='పేరు, 10 అంకెల ఫోన్ కావాలి.';return}
+  if(!db){$('#aeqErr').textContent='సేవ్ చేయడం కుదరటం లేదు (సైన్ ఇన్ అయ్యారా?).';return}
+  const v=agOk(L.visit_date)?L.visit_date:'';
+  const note=today()+' AI విచారణ: '+(L.notes||'');
+  const old=leads.find(x=>agD10(x.phone)===ph);
+  $('#aeqSave').disabled=true;
+  try{
+    if(old){
+      await db.doc('leads/'+old.id).update({village:old.village||L.village||'',job:old.job||L.profession||'',visitDate:v||old.visitDate||'',followDate:v&&v>today()?agBefore(v):(old.followDate||agPlus(1)),notes:((old.notes?old.notes+'\n':'')+note).slice(-2000),updated:Date.now()});
+      $('#aeqErr').textContent=old.name+' ఇప్పటికే ఉన్నారు – వారి లీడ్‌ను అప్‌డేట్ చేశాం.';
+    }else{
+      const d={name:L.name,phone:ph,village:L.village||'',job:L.profession||'',finance:'',status:L.interest==='cold'?'later':L.interest?'int':'new',rating:{hot:8,warm:5,cold:2}[L.interest]||0,booked:false,visitDate:v,visitTime:'',followDate:v&&v>today()?agBefore(v):agPlus(1),plotNo:'',size:'',amount:'',advance:'',agreeDate:'',regDate:'',notes:note,fuStep:0};
+      await db.collection('leads').doc().set({...d,calls:0,created:Date.now(),updated:Date.now(),...(me?{owner:me.uid,ownerName:me.name}:{})});
+      $('#aeqErr').textContent=L.name+' లీడ్‌గా సేవ్ అయ్యారు. ఫాలో-అప్: '+fmtD(d.followDate);
+    }
+  }catch(e){$('#aeqErr').textContent='సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'}
+  $('#aeqSave').disabled=false;
+}
+
+/* ----- follow-up agent ----- */
+async function agWrite(l){
+  if(!AG.sample){AG.drafts[l.id]=agTpl(l);agFu();return}
+  AG.busy[l.id]=true;agFu();
+  const p=`${AG_KB}
+
+You are the FOLLOW-UP AGENT for Green Valley. Write ONE WhatsApp follow-up message in Telugu (Telugu script; numbers in digits) to this lead.
+Lead: ${agLeadInfo(l)}
+This is follow-up number ${(l.fuStep||0)+1} of 5. Today: ${today()}.
+Rules: greet by name with గారు, polite, at most 70 words, ONE relevant benefit or current offer (vary it from earlier follow-ups), end with one clear question such as which day suits for a site visit. If a site visit is already booked, confirm the day and give ${AG_OFFICE}. No false urgency, no invented facts.
+Return ONLY JSON: {"message":"..."}`;
+  try{const v=await agAsk(p);AG.drafts[l.id]=String(v.message||'')||agTpl(l)}
+  catch(e){AG.drafts[l.id]=agTpl(l)}
+  AG.busy[l.id]=false;agFu();
+}
+async function agSent(l){
+  const st=Math.min((l.fuStep||0)+1,AG_CAD.length);
+  const next=st<AG_CAD.length?agPlus(AG_CAD[st]-AG_CAD[st-1]):'';
+  try{
+    await db.doc('leads/'+l.id).update({fuStep:st,followDate:next,lastMsg:Date.now(),notes:((l.notes?l.notes+'\n':'')+today()+' WhatsApp ఫాలో-అప్ '+st+' పంపాం').slice(-2000),updated:Date.now()});
+    delete AG.drafts[l.id];
+  }catch(e){const el=document.querySelector(`[data-fid="${CSS.escape(l.id)}"] [data-fa=err]`);if(el)el.textContent='సేవ్ కాలేదు. మళ్లీ ప్రయత్నించండి.'}
+}
+
+/* ----- tele-caller agent ----- */
+function agSpeak(t){if(!AG.tts||!$('#atcVoice').checked)return;AG.tts.speak(t,{language:'te'}).catch(()=>{})}
+async function agTurn(end){
+  const c=AG.call,l=leads.find(x=>x.id===c.id);if(!l)return;
+  AG.tcBusy=true;c.turns.push({r:'s',t:end?'కాల్ సారాంశం రాస్తోంది…':'ఏజెంట్ మాట్లాడుతోంది…'});agRender();
+  const p=`${AG_KB}
+
+You are the TELE-CALLER AGENT of Green Valley, calling on behalf of Omkara Groups. This is a live PHONE call in spoken Telugu.
+Customer: ${agLeadInfo(l)}
+Today: ${today()}.
+Rules: natural, simple spoken Telugu (Telugu script), 1-3 short sentences per turn, polite and friendly. Open by greeting by name, saying you are calling from Green Valley, and asking if it is a good time. Goal: book a site visit (any day and time that suits them). Answer only from the facts; for anything else give ${AG_OFFICE}. If busy, ask when to call back. If not interested, thank them and end politely. Never pressure.
+${end?'The call is now ENDING. Say a short polite goodbye and fill the outcome.':'Set end=true only when the conversation has naturally finished.'}
+
+Call so far:
+${c.turns.filter(m=>m.r!=='s').map(m=>(m.r==='c'?'Customer: ':'Agent: ')+m.t).join('\n')||'(call just connected – you speak first)'}
+
+Return ONLY JSON: {"say":"your next spoken line","end":true|false,"outcome":{"status":"int|talk|later|no","rating":1-10,"visit_date":"YYYY-MM-DD or ''","callback_date":"YYYY-MM-DD or ''","summary":"1-2 lines in Telugu"}}`;
+  try{
+    const v=await agAsk(p);c.turns.pop();
+    const say=String(v.say||'');if(say){c.turns.push({r:'a',t:say});agSpeak(say)}
+    if(v.end||end){c.done=true;c.outcome=v.outcome||{};await agCallSave()}
+  }catch(e){c.turns.pop();c.turns.push({r:'s',t:agErr(e)})}
+  AG.tcBusy=false;agRender();
+}
+async function agCallSave(){
+  const c=AG.call,o=c.outcome||{},l=leads.find(x=>x.id===c.id);if(!l||!db)return;
+  const v=agOk(o.visit_date)?o.visit_date:'',cb=agOk(o.callback_date)?o.callback_date:'';
+  const status=['int','talk','later','no'].includes(o.status)?o.status:(l.status||'int');
+  const visit=v||l.visitDate||'';
+  const follow=status==='no'?'':cb||(visit&&visit>=today()?agBefore(visit):agPlus(3));
+  const rating=Math.max(0,Math.min(10,Number(o.rating)||0))||l.rating||0;
+  const sum=String(o.summary||'').slice(0,400);
+  const d={status,visitDate:visit,followDate:follow,rating,calls:(l.calls||0)+1,lastCall:Date.now(),notes:((l.notes?l.notes+'\n':'')+today()+' AI కాల్: '+sum).slice(-2000),updated:Date.now()};
+  if(v&&v!==l.visitDate)d.visitTime='';
+  try{
+    await db.doc('leads/'+l.id).update(d);
+    $('#atcRes').innerHTML=`<b>కాల్ ఫలితం (సేవ్ అయింది)</b><br>స్థితి: ${esc(stg(status)?.[1]||status)} · రేటింగ్: ${esc(rating||'—')}/10<br>సైట్ విజిట్: ${esc(visit?fmtD(visit):'—')} · తర్వాతి ఫాలో-అప్: ${esc(follow?fmtD(follow):'లేదు')}<br>${esc(sum)}`;
+  }catch(e){$('#atcRes').textContent='కాల్ ఫలితం సేవ్ కాలేదు.'}
+}
+
+/* ----- wiring ----- */
+function agInit(){
+  if(AG.on)return;AG.on=true;
+  const c=window.claude;
+  if(c&&c.use){
+    c.use('sample').then(s=>{AG.sample=s;AG.sTried=true;agRender()},()=>{AG.sTried=true;agRender()});
+    c.use('tts').then(t=>{AG.tts=t;if(!t)$('#atcVoiceL').hidden=true},()=>{});
+    c.use('dictation').then(d=>{
+      AG.dict=d;if(!d){agRender();return}
+      d.onFinal(({text})=>{const i=AG.micFor&&$('#'+AG.micFor);if(i&&text)i.value=(i.value?i.value+' ':'')+text});
+      d.onState(({state})=>{document.querySelectorAll('.amic').forEach(b=>{const on=state==='listening'&&AG.micFor===b.dataset.for;b.setAttribute('aria-pressed',on);b.textContent=on?'⏹':'🎤'})});
+      agRender();
+    },()=>{});
+  }else{AG.sTried=true;$('#atcVoiceL').hidden=true}
+  agRender();
+}
+$('#agentBtn').onclick=()=>{agInit();agRender();$('#adlg').showModal()};
+$('#aclose').onclick=()=>{AG.tts&&AG.tts.stop&&AG.tts.stop();$('#adlg').close()};
+$('#atabs').onclick=e=>{const b=e.target.closest('[data-t]');if(b){AG.tab=b.dataset.t;agRender()}};
+$('#aeqGo').onclick=agEnq;
+$('#akeyGo').onclick=async()=>{const v=$('#akeyIn').value.trim();if(!v||!window.GVAndroid)return;window.GVAndroid.setKey(v);$('#akeyIn').value='';try{AG.sample=await window.claude.use('sample')}catch(e){}agRender()};
+$('#aeqIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();agEnq()}};
+$('#aeqNew').onclick=()=>{AG.chat=[];AG.lead={};$('#aeqErr').textContent='';agRender()};
+$('#aeqCopy').onclick=async()=>{const a=[...AG.chat].reverse().find(m=>m.r==='a');if(!a)return;try{await navigator.clipboard.writeText(a.t);$('#aeqErr').textContent='జవాబు కాపీ అయింది.'}catch(e){$('#aeqErr').textContent='కాపీ కాలేదు – టెక్స్ట్ సెలెక్ట్ చేసి కాపీ చేయండి.'}};
+$('#aeqSave').onclick=agEnqSave;
+$('#afuList').addEventListener('input',e=>{
+  if(e.target.dataset.fa!=='draft')return;const box=e.target.closest('[data-fid]'),id=box.dataset.fid,l=leads.find(x=>x.id===id);
+  AG.drafts[id]=e.target.value;const a=box.querySelector('[data-fa=wa]');if(a&&l)a.href='https://wa.me/'+digits(l.phone)+'?text='+encodeURIComponent(e.target.value);
+});
+$('#afuList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-fa]');if(!b)return;
+  const l=leads.find(x=>x.id===b.closest('[data-fid]').dataset.fid);if(!l)return;
+  if(b.dataset.fa==='write')agWrite(l);
+  if(b.dataset.fa==='sent'){b.disabled=true;agSent(l)}
+});
+$('#atcStart').onclick=()=>{const id=$('#atcLead').value;if(!id){$('#atcRes').textContent='ముందు లీడ్ ఎంచుకోండి.';return}AG.call={id,turns:[],done:false};$('#atcRes').textContent='';agTurn(false)};
+$('#atcEnd').onclick=()=>{if(AG.call&&!AG.call.done){AG.tts&&AG.tts.stop&&AG.tts.stop();agTurn(true)}};
+const agTcSend=()=>{const t=$('#atcIn').value.trim();if(!t||!AG.call||AG.call.done||AG.tcBusy)return;AG.call.turns.push({r:'c',t});$('#atcIn').value='';agTurn(false)};
+$('#atcGo').onclick=agTcSend;
+$('#atcIn').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();agTcSend()}};
+document.querySelectorAll('.amic').forEach(b=>b.onclick=()=>{
+  const d=AG.dict;if(!d)return;
+  if(b.getAttribute('aria-pressed')==='true'){d.stop().catch(()=>{});return}
+  AG.micFor=b.dataset.for;AG.tts&&AG.tts.stop&&AG.tts.stop();
+  d.start().catch(e=>{if(e&&e.code==='not_granted'){AG.dict=null;agRender()}});
+});
+
+/* ---------- data ---------- */
+(async()=>{
+  const timer=setTimeout(()=>msg('డేటా ఇంకా అందలేదు. నెట్ కనెక్షన్ చూడండి; కనిపించేది పాతది కావచ్చు.'),10000);
+  if(window.GV_FB){try{db=await fbDb()}catch(e){db=null;msg('సర్వర్‌కు కనెక్ట్ కాలేదు. ఇంటర్నెట్ చూసి యాప్ మళ్లీ తెరవండి.')}}
+  else if(window.GVAndroid){db=localDb();$('#bkp').hidden=false}
+  else{try{db=await window.claude?.use?.('db')}catch(e){db=null}}
+  if(!db){clearTimeout(timer);ready=true;msg('డేటా సేవ్ చేయడానికి claude.ai లో సైన్ ఇన్ అయి ఈ పేజీ తెరవండి.');render();return}
+  db.collection('leads').onSnapshot(s=>{
+    leads=s.docs.map(d=>({id:d.id,...d.data()}));
+    if(!s.metadata.fromCache){clearTimeout(timer);ready=true;msg('')}
+    else if(leads.length)ready=true;
+    render();
+    if($('#dlg').open&&editId){
+      const l=leads.find(x=>x.id===editId);
+      if(l){renderQuick()}else{$('#dlg').close()}
+    }
+  },er=>{clearTimeout(timer);ready=true;msg('డేటా అందుబాటులో లేదు. పేజీ మళ్లీ తెరవండి.');render()});
+  setInterval(()=>{if(ready)render()},60000);
+})();
+}
+</script>
+</body>
+</html>
